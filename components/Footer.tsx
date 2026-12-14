@@ -1,10 +1,11 @@
 import Image from "next/image";
+import { site } from "@/lib/site";
 
 const socials = [
-  { name: "LinkedIn", src: "/svg/icon-linkedin.svg", href: "https://www.linkedin.com/" },
-  { name: "Facebook", src: "/svg/icon-facebook.svg", href: "https://www.facebook.com/" },
-  { name: "Instagram", src: "/svg/icon-instagram.svg", href: "https://www.instagram.com/" },
-  { name: "X", src: "/svg/icon-x.svg", href: "https://x.com/" },
+  { name: "LinkedIn", src: "/svg/icon-linkedin.svg", href: site.linkedin },
+  { name: "Facebook", src: "/svg/icon-facebook.svg", href: site.facebook },
+  { name: "Instagram", src: "/svg/icon-instagram.svg", href: site.instagram },
+  { name: "X", src: "/svg/icon-x.svg", href: site.twitter },
 ];
 
 export default function Footer() {

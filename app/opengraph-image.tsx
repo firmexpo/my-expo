@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { site } from "@/lib/site";
 
-export const alt = `${site.name} — ${site.tagline}`;
+export const alt = `${site.name} — ${site.tagline}: digital showcase, industry library, industrial events, live summits, dealer connections and community.`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -94,8 +94,8 @@ export default function OpengraphImage() {
               lineHeight: 1.35,
             }}
           >
-            Where companies digitally expose their innovations, goals, and
-            displays.
+            Showcase innovations, explore industries, find industrial events,
+            and connect with dealers worldwide.
           </div>
         </div>
 

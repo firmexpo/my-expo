@@ -166,7 +166,7 @@ export function MobileExhibitors() {
 export function MobileFooter() {
   const socials = [
     { name: "LinkedIn", src: "/svg/icon-linkedin.svg", href: site.linkedin },
-    { name: "Facebook", src: "/svg/icon-facebook.svg", href: "https://www.facebook.com/" },
+    { name: "Facebook", src: "/svg/icon-facebook.svg", href: site.facebook },
     { name: "Instagram", src: "/svg/icon-instagram.svg", href: site.instagram },
     { name: "X", src: "/svg/icon-x.svg", href: site.twitter },
   ];

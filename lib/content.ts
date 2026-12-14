@@ -11,7 +11,7 @@ export const slides = [
   {
     id: "industries",
     headline: "Library Of Industries\nWe Provide Solution to B2B Global Outreach",
-    tagline: "Hasslefree Interest on you Business",
+    tagline: "Hasslefree Interest on to Business",
     image: "/svg/hero-2.svg",
     alt: "Analytics dashboards and a world map",
     w: 832,

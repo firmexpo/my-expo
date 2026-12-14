@@ -17,7 +17,7 @@ export default function Headline2({ style }: { style?: CSSProperties }) {
       <span style={{ display: 'block', lineHeight: '77.5px' }}><span style={{ fontSize: 50, fontWeight: 700, letterSpacing: "0.08em" }}>{"Outreach"}</span></span>
     </p>
     <p style={{ position: "absolute", left: 0, top: 331, width: 653, color: "rgba(24,34,46,0.5)", textAlign: "left", whiteSpace: "nowrap", fontFamily: "var(--font-laila)", margin: 0 }}>
-      <span style={{ display: 'block', lineHeight: '37.2px' }}><span style={{ fontSize: 24, fontWeight: 500, letterSpacing: "0.3em" }}>{"Hasslefree Interest on you Business"}</span></span>
+      <span style={{ display: 'block', lineHeight: '37.2px' }}><span style={{ fontSize: 24, fontWeight: 500, letterSpacing: "0.3em" }}>{"Hasslefree Interest on to Business"}</span></span>
     </p>
     <Link href="/demo" aria-label="Explore demo" style={{ display: "block", position: "absolute", left: 0, top: 398, width: 215, height: 53, background: "rgba(236,116,10,1.0)", boxSizing: "border-box", borderRight: "2px solid rgba(229,223,223,1.0)", borderBottom: "2px solid rgba(229,223,223,1.0)", overflow: "hidden", textDecoration: "none" }}>
       <p style={{ position: "absolute", left: 16, top: 10, width: 135, color: "rgba(255,255,255,1.0)", textAlign: "center", whiteSpace: "nowrap", fontFamily: "var(--font-laila)", margin: 0 }}>

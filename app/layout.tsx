@@ -51,6 +51,19 @@ export const metadata: Metadata = {
     "global business connections",
     "digital business platform",
 
+    // Homepage perspectives
+    "business perspectives",
+    "digital innovation showcase",
+    "industry discovery platform",
+    "find industrial events",
+    "nearby business events",
+    "live summit streaming",
+    "convention streaming",
+    "dealer connections",
+    "shipping network",
+    "business community platform",
+    "exhibit innovations online",
+
     // Global / international
     "Global Firm Expo",
     "Global Business Expo",
@@ -189,12 +202,28 @@ export default function RootLayout({
           height: 512,
         },
         image: `${site.url}/brand/logo-full.png`,
-        sameAs: [site.linkedin, site.instagram, site.twitter],
+        sameAs: [site.linkedin, site.instagram, site.twitter, site.facebook],
+        knowsAbout: [
+          "Digital expositions",
+          "Business innovation showcases",
+          "Library of industries",
+          "B2B global outreach",
+          "Industrial event discovery",
+          "Live convention and summit streaming",
+          "Dealer networks and shipping communities",
+          "Business community building",
+        ],
         contactPoint: [
           {
             "@type": "ContactPoint",
             email: site.email,
             contactType: "customer support",
+            availableLanguage: [site.language],
+          },
+          {
+            "@type": "ContactPoint",
+            email: site.communityEmail,
+            contactType: "community enquiries",
             availableLanguage: [site.language],
           },
         ],
@@ -222,6 +251,44 @@ export default function RootLayout({
           url: `${site.url}/icon-512.png`,
         },
         inLanguage: site.language,
+        hasPart: [
+          {
+            "@type": "WebPageElement",
+            name: "Digital showcase",
+            description:
+              "Where companies digitally expose their innovations: one permanent exhibition of what a business has built, where it is headed, and what it stands for.",
+          },
+          {
+            "@type": "WebPageElement",
+            name: "Library of industries",
+            description:
+              "A library of industries with solutions for global B2B outreach and hassle-free business interest across markets.",
+          },
+          {
+            "@type": "WebPageElement",
+            name: "Industrial events locator",
+            description:
+              "Find upcoming business events at nearby venues or on the global stage, with indexed events and quick search.",
+          },
+          {
+            "@type": "WebPageElement",
+            name: "Live conventions and summits",
+            description:
+              "Join the business conventions and summits you are interested in, streaming live with the ideas they bring.",
+          },
+          {
+            "@type": "WebPageElement",
+            name: "Dealer and shipping connections",
+            description:
+              "Build connections with dealers and shipping communities, backed by a network that supports business relationships.",
+          },
+          {
+            "@type": "WebPageElement",
+            name: "FirmExpo community",
+            description:
+              "Join the FirmExpo community and be part of a global business exposition network.",
+          },
+        ],
       },
       {
         "@type": "Service",

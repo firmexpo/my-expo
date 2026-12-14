@@ -1,22 +1,49 @@
 # Firm Expo
 
-> Firm Expo is a digital exposition platform: one permanent, explorable stage where companies present what they have built, where they are headed, and what they stand for.
+> Firm Expo is a digital exposition platform where companies digitally expose their innovations, explore a library of industries, find industrial events nearby or on the global stage, stream live conventions and summits, build dealer and shipping connections, and join a global business community.
 
 Canonical: https://firmexpo.com/
 Language: en
 Tagline: Your business, on display
+Contact: info@firmexpo.com
+Community: community@firmexpo.com
+
+## Diversified perspectives on a business
+
+Firm Expo backs up a company from multiple angles. We rotates through diversified perspectives, and each one is a real transformative:
+
+1. Digital showcase — "Where companies digitally expose their innovations." A permanent, explorable exhibition of what a business has built, where it is headed, and what it stands for. "Your business, on display."
+2. Library of industries — "We provide solutions to global B2B outreach." A library of industries and the solutions within them, so interest between businesses is hassle-free across markets.
+3. Industrial events locator — "Find upcoming business events at nearby venues or on the global stage." Indexed events with quick search for the industrial events that matter to a company.
+4. Live conventions and summits — "Join the business conventions and summits you are interested in, streaming live." The ideas from live events reach the audience wherever they are.
+5. Dealer and shipping connections — "Build connections with dealers and shipping communities." A network that backs a business up as it builds real relationships across its supply and distribution chain.
+6. FirmExpo community — "Join our FirmExpo community." Companies and audiences become part of a shared business exposition network.
 
 ## What it is
 
 Most company work never reaches the people who would care about it. Firm Expo gives that work an actual exhibition: a digital hall where a company's innovations, goals, and displays live in one place, built to be explored rather than announced once and forgotten. It is open longer, reachable further, and free from the noise of a conference floor.
 
+## What you can do
+
+- Showcase a company's innovations, goals, and displays in one permanent digital exhibit.
+- Explore a library of industries and find solutions for global B2B outreach.
+- Discover industrial events nearby or on the global stage with indexed events and quick search.
+- Join live-streamed business conventions and summits.
+- Connect with dealers and shipping communities.
+- Join the FirmExpo community.
+
 ## On this page
 
+- Hero — six perspectives on a business: showcase, industries, events, live summits, connections, community
 - Who We Are — what Firm Expo is
 - Don't You Think — why a company's work deserves a real exhibition
 - Why We're Building It — a digital alternative to trade-show booths and plane tickets
 - For Exhibitors — how a company joins the floor
 - Contact — email and social profiles
+
+## Demo
+
+- https://firmexpo.com/demo — an interactive sample exhibition showing how a company appears on Firm Expo: company profiles, products, locations, team, and go-live flows.
 
 ## For exhibitors
 
@@ -29,12 +56,14 @@ Most company work never reaches the people who would care about it. Firm Expo gi
 - Name: Firm Expo (FirmExpo)
 - Category: digital exposition platform, virtual trade show, online business exhibition
 - Audience: companies exhibiting and a global business audience
-- Features: library of industries, industrial events locator, live convention and summit streaming, dealer and shipping communities
+- Perspectives: digital showcase, library of industries, industrial events locator, live conventions and summits, dealer and shipping connections, community
+- Features: company innovation showcase, industry library, global B2B outreach, industrial event search, live convention and summit streaming, dealer network, shipping communities, business community
 - Area served: worldwide
-- Contact: info@firmexpo.com
+- Contact: info@firmexpo.com; community@firmexpo.com
 
 ## Social
 
 - LinkedIn: https://www.linkedin.com/company/firmexpo/
+- Facebook: https://www.facebook.com/thefirmexpo/
 - Instagram: https://www.instagram.com/firmexpo
 - X: https://x.com/thefirmexpo
