@@ -14,7 +14,6 @@ export default function ExhibitionFooter({
     <footer className={styles.footer}>
       <div className={styles.footerMain}>
         <Link href="/" className={styles.brand}>
-          <span className={styles.brandMark}>F</span>
           <span className={styles.brandWords}>
             <strong>FirmExpo</strong>
             <small>Your business on display.</small>
@@ -28,17 +27,10 @@ export default function ExhibitionFooter({
 
         <div className={styles.footerLinks}>
           <Link href={base}>Exhibition</Link>
-          <Link href={`${base}/products`}>Products</Link>
+          {/* <Link href={`${base}/products`}>Products</Link> */}
           <Link href={`${base}/go-live`}>Go Live</Link>
-          <Link href="/demo">All exhibitors</Link>
-          <Link href="/contact">Contact</Link>
-          <a
-            href="https://www.linkedin.com/company/firmexpo/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            LinkedIn
-          </a>
+          {/* <Link href="/demo">All exhibitors</Link> */}
+
         </div>
       </div>
 

@@ -1,13 +1,13 @@
 /* ===== FirmExpo demo exhibition — shared pages, nav, footer ===== */
 .demoNotice,.header,.page,.footer{
-  --paper:#f3ecdf;--paper-2:#eadfcb;--card:#fbf7ee;--ink:#1b2530;--ink-soft:#586270;
-  --rule:#d9cdb5;--ember:#e8680c;--ember-deep:#a84404;--glow:#ffb454;--night:#121a23;
+  --paper:#ffffff;--paper-2:#ffffff;--card:#ffffff;--ink:#17222e;--ink-soft:#5b6672;
+  --rule:#e4e4e4;--ember:#ec740a;--ember-deep:#b45309;--glow:#f79445;--night:#17222e;
   --gutter:max(clamp(18px,4vw,56px),calc((100vw - 1240px)/2));
-  --serif:var(--font-fraunces),Georgia,"Times New Roman",serif;
-  --mono:var(--font-data),ui-monospace,monospace;
-  --sans:var(--font-body),system-ui,sans-serif;
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --scribble:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C40 2 80 11 120 5 S185 8 198 4' stroke='%23e8680c' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  --serif:var(--font-laila),"Laila",Georgia,"Times New Roman",serif;
+  --mono:var(--font-inter),"Inter",ui-sans-serif,system-ui,sans-serif;
+  --sans:var(--font-laila),"Laila",Georgia,"Times New Roman",serif;
+  --grain:none;
+  --scribble:none;
 }
 
 /* top notice */
@@ -134,3 +134,72 @@
   .grid{grid-template-columns:1fr}
   .nextUp{flex-wrap:wrap;padding:22px 8px}
 }
+
+/* ===== FirmExpo home theme: white ground, navy ink, Laila, orange rules ===== */
+.demoNotice{background:var(--night);color:#fff;font-family:var(--mono)}
+.demoNotice::before{background:var(--ember);box-shadow:none}
+.header{border-top:5px solid var(--ember);border-bottom:1px solid var(--rule);background:rgba(255,255,255,.94)}
+.brand{color:var(--ink)}
+.brandMark{border-radius:4px;background:var(--ember);color:#fff;font-family:var(--sans);font-style:normal;font-weight:700;box-shadow:none}
+.brandWords strong{font-family:var(--sans);font-weight:700}
+.brandWords small{font-family:var(--mono);color:var(--ink-soft)}
+.nav a{padding:10px 12px 8px;border-radius:0;border-bottom:4px solid transparent;color:var(--ink);font-family:var(--sans);font-size:15px;font-weight:600}
+.nav a:hover{background:transparent;color:var(--ember);border-bottom-color:var(--ember)}
+.nav a.activeLink,.activeLink{background:transparent;color:var(--ember);border-bottom-color:var(--ember)}
+.headerCta{border:0;border-right:2px solid #e5dfdf;border-bottom:2px solid #e5dfdf;border-radius:0;background:var(--ember);color:#fff;font-family:var(--sans);font-weight:600}
+.headerCta:hover{background:#d96407;color:#fff;transform:none}
+.page{background:var(--paper);font-family:var(--sans)}
+.page h1{font-weight:700}
+.pageHeading p{color:var(--ink-soft)}
+.eyebrow{font-family:var(--mono);font-weight:600;color:var(--ember-deep)}
+.page h2{font-weight:700}
+.page h3{font-family:var(--mono);color:var(--ember-deep)}
+.page a{color:var(--ember)}
+.count{font-family:var(--mono);color:var(--ink-soft)}
+.fineprint{font-family:var(--mono);color:var(--ink-soft)}
+.input,.select{border:1px solid var(--rule);border-radius:4px;background:#fff;font-family:var(--sans);color:var(--ink)}
+.input:focus,.select:focus{border-color:var(--ember);box-shadow:0 0 0 3px rgba(236,116,10,.14)}
+.emptyState{border:1.5px dashed var(--rule);border-radius:10px}
+.grid{gap:28px}
+.card{border:1px solid var(--rule);border-radius:10px;background:#fff;box-shadow:0 10px 5px rgba(236,116,10,.14)}
+.card::before{height:5px;background:var(--ember)}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 10px rgba(236,116,10,.2)}
+.cardImage{border-radius:4px;filter:none}
+.card:hover .cardImage{filter:none}
+.cardBody p{color:var(--ink-soft)}
+.cardBody p strong{color:var(--ink)}
+.meta{font-family:var(--mono);color:var(--ember-deep)}
+.detailList li::before,.specList li::before{background:var(--ember)}
+.page a.button{border:0;border-right:2px solid #e5dfdf;border-bottom:2px solid #e5dfdf;border-radius:0;background:var(--ember);color:#fff;font-weight:600}
+.page a.button:hover{background:#d96407;color:#fff;transform:none}
+.page a.buttonGhost{border:2px solid var(--ink);border-radius:0;color:var(--ink)}
+.page a.buttonGhost:hover{background:var(--ink);color:#fff}
+.portrait{border-radius:4px;background:var(--night);color:#fff;font-family:var(--sans);font-style:normal;font-weight:700}
+.story{border-left-color:var(--ember);font-family:var(--sans);font-style:normal;color:var(--ink)}
+.videoFrame{border-radius:10px}
+.videoPlaceholder{border:1px solid rgba(255,255,255,.16);border-radius:10px;background:var(--night)}
+.videoPlaceholder>div::before{background:var(--ember);color:#fff;box-shadow:0 0 0 8px rgba(236,116,10,.22)}
+.videoPlaceholder h2{color:#fff;font-style:normal}
+.videoPlaceholder p{color:#c9d1da}
+.backLink{font-family:var(--sans);color:var(--ink-soft)!important}
+.backLink:hover{color:var(--ember)!important}
+.detailMedia{padding:14px 14px 0;border:1px solid var(--rule);border-top:5px solid var(--ember);border-radius:10px;background:#fff;box-shadow:0 10px 5px rgba(236,116,10,.16);transform:none}
+.detailMedia::before,.detailMedia::after{display:none}
+.detailMedia img{border-radius:4px;filter:none}
+.detailMedia figcaption{font-family:var(--mono);color:var(--ink-soft)}
+.detailInfo p{color:var(--ink-soft)}
+.detailInfo .story{font-size:1.3rem}
+.specList li{border-bottom:1px dashed var(--rule)}
+.nextUp{margin-top:80px;padding:26px 30px;border-top:5px solid var(--ember);border-bottom:1px solid var(--rule);color:var(--ink)!important}
+.nextUp span:first-child{font-family:var(--mono);color:var(--ember-deep)}
+.nextUp strong{font-weight:700}
+.nextUp span:last-child{color:var(--ember)}
+.nextUp:hover{background:#fff4ea;padding-left:44px}
+.footer{background:var(--night);color:#c9d1da}
+.footer .brand{color:#fff}
+.footer .brandMark{background:var(--ember);color:#fff;box-shadow:none}
+.footer .brandWords small{color:#c9d1da}
+.footerNote{font-family:var(--sans);font-style:normal;color:#fff}
+.footerLinks a{color:#c9d1da;font-family:var(--sans);font-weight:600}
+.footerLinks a:hover{color:var(--glow)}
+.footerBase{font-family:var(--mono);color:#8f9aa6}
