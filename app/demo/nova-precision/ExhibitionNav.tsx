@@ -26,13 +26,13 @@ export default function ExhibitionNav() {
       </div>
 
       <header className={styles.header}>
-        <Link href={base} className={styles.brand}>
+        {/* <Link href={base} className={styles.brand}>
           <span className={styles.brandMark}>F</span>
           <span className={styles.brandWords}>
             <strong>FirmExpo</strong>
             <small>Your business on display.</small>
           </span>
-        </Link>
+        </Link> */}
 
         <nav className={styles.nav} aria-label="Company exhibition">
           {links.map((link) => {

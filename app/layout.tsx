@@ -1,40 +1,11 @@
-import type { Metadata } from "next";
-import { Space_Grotesk, Manrope, IBM_Plex_Mono, Geist, Fraunces } from "next/font/google";
-import { site } from "./lib/site";
+import type { Metadata, Viewport } from "next";
+import "@fontsource/laila/400.css";
+import "@fontsource/laila/500.css";
+import "@fontsource/laila/600.css";
+import "@fontsource/laila/700.css";
+import "@fontsource/inter/400.css";
 import "./globals.css";
-import Script from "next/script";
-import { cn } from "@/lib/utils";
-
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
-
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-});
-
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-});
-
-// Warm editorial serif used by the demo exhibitions for headlines.
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-});
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -44,16 +15,41 @@ export const metadata: Metadata = {
   },
   description: site.description,
   applicationName: site.name,
+  category: "business",
+  classification: "Digital exposition and virtual trade show platform",
   keywords: [
     // Core
     "digital exposition platform",
+    "digital expo",
     "virtual expo",
     "online trade show",
-    "company innovation showcase",
-    "business exhibition online",
+    "virtual trade show",
+    "digital trade show",
+    "online exhibition",
     "virtual exhibition platform",
+    "business exhibition online",
+    "company innovation showcase",
+    "innovation showcase",
+    "corporate exhibition",
+    "permanent digital exhibition",
+    "digital exhibition booth",
+    "exhibitor platform",
     "exhibit your company",
     "Firm Expo",
+    "FirmExpo",
+
+    // Platform capabilities
+    "library of industries",
+    "B2B global outreach",
+    "industrial events locator",
+    "business events near me",
+    "global business events",
+    "live convention streaming",
+    "business summit online",
+    "dealer network",
+    "shipping communities",
+    "global business connections",
+    "digital business platform",
 
     // Global / international
     "Global Firm Expo",
@@ -105,29 +101,31 @@ export const metadata: Metadata = {
     "Business Expo USA",
     "Business Expo UK",
   ],
+  authors: [{ name: site.name, url: site.url }],
+  creator: site.name,
+  publisher: site.name,
   alternates: {
     canonical: "/",
   },
+  manifest: "/manifest.webmanifest",
   icons: {
-    // Static files in /public (not the app/ auto-convention), so Next
-    // resolves these against metadataBase into stable, absolute URLs —
-    // e.g. https://www.firmexpo.com/favicon.ico — instead of the
-    // relative, content-hashed URL the app/ file convention emits
-    // (which Search Console can't reliably pick up as a site favicon).
     icon: [
-      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
       { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
     shortcut: "/favicon.ico",
-    apple: "/apple-icon.png",
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
   },
   openGraph: {
     type: "website",
     siteName: site.name,
     title: `${site.name} — ${site.tagline}`,
     description: site.description,
-    url: site.url,
-    locale: "en_US",
+    url: "/",
+    locale: site.locale,
   },
   twitter: {
     card: "summary_large_image",
@@ -147,19 +145,31 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  category: "business",
+  appleWebApp: {
+    capable: true,
+    title: site.name,
+    statusBarStyle: "default",
+  },
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
+  other: {
+    "msapplication-TileColor": site.themeColor,
+  },
 };
 
-export const viewport = {
-  themeColor: "#0a0f16",
-  colorScheme: "dark",
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: site.backgroundColor,
+  colorScheme: "light",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -167,44 +177,71 @@ export default function RootLayout({
         "@type": "Organization",
         "@id": `${site.url}/#organization`,
         name: site.name,
+        alternateName: site.alternateName,
         url: site.url,
         email: site.email,
         description: site.description,
         slogan: site.tagline,
         logo: {
           "@type": "ImageObject",
-          url: `${site.url}/brand/logo-full.png`,
+          url: `${site.url}/icon-512.png`,
+          width: 512,
+          height: 512,
         },
-        sameAs: [site.instagram, site.twitter, site.linkedin],
+        image: `${site.url}/brand/logo-full.png`,
+        sameAs: [site.linkedin, site.instagram, site.twitter],
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            email: site.email,
+            contactType: "customer support",
+            availableLanguage: [site.language],
+          },
+        ],
       },
       {
         "@type": "WebSite",
         "@id": `${site.url}/#website`,
-        name: site.name,
         url: site.url,
-        description: site.description,
+        name: site.name,
+        alternateName: site.alternateName,
+        description: site.shortDescription,
         publisher: { "@id": `${site.url}/#organization` },
-        inLanguage: "en",
+        inLanguage: site.language,
+      },
+      {
+        "@type": "WebPage",
+        "@id": `${site.url}/#webpage`,
+        url: `${site.url}/`,
+        name: `${site.name} — ${site.tagline}`,
+        description: site.shortDescription,
+        isPartOf: { "@id": `${site.url}/#website` },
+        about: { "@id": `${site.url}/#organization` },
+        primaryImageOfPage: {
+          "@type": "ImageObject",
+          url: `${site.url}/icon-512.png`,
+        },
+        inLanguage: site.language,
+      },
+      {
+        "@type": "Service",
+        "@id": `${site.url}/#service`,
+        name: "Digital exposition platform",
+        serviceType: "Digital business exposition and virtual trade show",
+        description: site.shortDescription,
+        provider: { "@id": `${site.url}/#organization` },
+        areaServed: { "@type": "Place", name: "Worldwide" },
+        audience: {
+          "@type": "BusinessAudience",
+          audienceType: "Companies exhibiting and global business audiences",
+        },
       },
     ],
   };
 
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
-      <body
-        className={`${spaceGrotesk.variable} ${manrope.variable} ${plexMono.variable} ${fraunces.variable} font-body antialiased`}
-      >
-      {/* Google tag (gtag.js)  */}
-      <script async src="https://www.googletagmanager.com/gtag/js?id=G-N8TZP040KX"></script>
-      <Script  id="google-analytics" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-
-          gtag('config', 'G-N8TZP040KX');
-        `}
-      </Script>
+    <html lang={site.language}>
+      <body>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

@@ -1,41 +1,38 @@
 import Image from "next/image";
-import Link from "next/link";
-import logoMark from "@/public/brand/logo-mark.png";
-import SocialLinks from "./SocialLinks";
+
+const socials = [
+  { name: "LinkedIn", src: "/svg/icon-linkedin.svg", href: "https://www.linkedin.com/" },
+  { name: "Facebook", src: "/svg/icon-facebook.svg", href: "https://www.facebook.com/" },
+  { name: "Instagram", src: "/svg/icon-instagram.svg", href: "https://www.instagram.com/" },
+  { name: "X", src: "/svg/icon-x.svg", href: "https://x.com/" },
+];
 
 export default function Footer() {
   return (
-    <footer className="relative z-20 border-t border-line/70">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-10 sm:px-10">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5 text-sm text-ink-faint">
-            <span className="flex h-6 w-6 items-center justify-center rounded bg-[#f4f2ea] p-1">
-              <Image src={logoMark} alt="" width={20} height={16} className="h-full w-auto" />
-            </span>
-            <span>Firm Expo — a digital exposition platform.</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-6 text-sm text-ink-faint">
-            <Link href="/demo" className="hover:text-ink-dim">Demo Exhibition</Link>
-            <Link href="/about" className="hover:text-ink-dim">About</Link>
-            <Link href="/exhibitors" className="hover:text-ink-dim">Exhibitors</Link>
-            <Link href="/contact" className="hover:text-ink-dim">Contact</Link>
-            <a
-              href="https://www.linkedin.com/company/firmexpo/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-ink-dim"
-            >
-              LinkedIn
-            </a>
-            <a href="mailto:firmexpocarnival@gmail.com" className="hover:text-ink-dim">
-              firmexpocarnival@gmail.com
-            </a>
-          </div>
+    <footer id="contact" className="bg-navy text-white">
+      <div className="mx-auto flex max-w-[1520px] flex-col gap-10 px-[30px] py-12">
+        <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+          <Image src="/svg/logo-footer.svg" alt="FirmExpo" width={330} height={74} />
+          <a href="mailto:info@firmexpo.com" className="flex items-center gap-[10px] text-[20px] tracking-[0.08em] sm:text-[24px]">
+            <Image src="/svg/icon-mail.svg" alt="" aria-hidden width={36} height={36} />
+            info@firmexpo.com
+          </a>
         </div>
-        <div className="flex items-center justify-between border-t border-line/60 pt-6">
-          <p className="font-data text-xs text-ink-faint">Your business, on display.</p>
-          <SocialLinks />
+
+        <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-10">
+          <hr className="hidden h-px flex-1 border-0 bg-white sm:block" />
+          <ul className="flex items-center gap-5">
+            {socials.map((s) => (
+              <li key={s.name}>
+                <a href={s.href} aria-label={s.name} target="_blank" rel="noopener noreferrer">
+                  <Image src={s.src} alt="" aria-hidden width={36} height={36} />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
+
+        <Image src="/svg/wordmark-footer.svg" alt="Your business on display" width={492} height={58} className="h-auto w-full max-w-[492px]" />
       </div>
     </footer>
   );

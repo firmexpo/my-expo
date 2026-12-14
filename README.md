@@ -1,95 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FirmExpo — Next.js (from fmxlive.figcraft)
 
-## Getting Started
-
-First, run the development server:
+Next.js 15 · App Router · TypeScript · Tailwind v4 · Motion
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## How it matches the design
+- Every section is generated from the design file at its **exact coordinates, fonts, letter-spacing (8%), line breaks, colors, shadows and masks** (`components/generated/*`). The page renders on the 1520px design artboard and scales down on narrower screens (`components/Stage.tsx`).
+- `components/Hero.tsx` reproduces the **prototype** from the design file:
+  1. logo pieces fly in and assemble (500ms ease-in), shrink to centre (500ms), move into the navbar
+  2. watermark "Firm / Expo" slides in (800ms linear), glow settles (1022ms)
+  3. "Demo" side-nav dissolves in (383ms), headline slides in, booth illustration pieces fly together (800ms ease-out)
+  4. after 800ms, slide loop: 2000ms first dissolve, then 2800ms hold / 1000ms ease-in-out between the 6 slides
+- `lib/heroData.ts` holds the animation keyframes extracted from the prototype.
+- Debug a state: `/?freeze=9&slide=2`.
+- Respects `prefers-reduced-motion`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Lead management & import
-
-Leads live in the `Lead` model (`prisma/schema.prisma`), with CRM fields (source, owner,
-score, priority, last contacted / next follow-up) as real columns and everything else from
-the standard lead JSON (company profile, target market, digital presence, marketing
-opportunity, data quality, etc.) kept in a `profile` JSON column. Core members / decision
-makers live in their own `LeadContact` model, linked to a `Lead`.
-
-There are three ways to get leads in:
-
-1. **Admin UI, one at a time** — `/admin/leads/new`.
-2. **Admin UI, bulk JSON** — `/admin/leads/import` (requires an admin session). Paste a
-   single lead object, an array, or `{ "leads": [...] }` in the standard lead JSON format;
-   matches existing leads by email.
-3. **Secret-key API, for external pipelines** — two routes outside `/api/admin/*`, so they
-   are **not** covered by the admin cookie session and are gated only by an API key. Set
-   `LEAD_COMPANY_IMPORT_API_KEY` and `LEAD_CONTACTS_IMPORT_API_KEY` (see `.env.example`)
-   and send either header: `x-api-key: <key>` or `Authorization: Bearer <key>`.
-
-   - `POST /api/leads/import/company` — company-level data, de-duplicated on `website`.
-     ```json
-     {
-       "name": "Acme Robotics",
-       "website": "https://acme.com",
-       "industry": "Manufacturing",
-       "business_type": "B2B",
-       "description": "Industrial automation.",
-       "founded_year": 2014,
-       "employee_range": "51-200",
-       "headquarters": { "city": "Austin", "state": "TX", "country": "US" },
-       "social_profiles": { "linkedin": "https://linkedin.com/company/acme" }
-     }
-     ```
-     Accepts a bare array, or `{ "companies": [...] }`, for bulk import.
-
-   - `POST /api/leads/import/contacts` — core members, linked to a lead created above via
-     `website` (or `lead_id`), either once on the envelope or per-contact:
-     ```json
-     {
-       "website": "acme.com",
-       "contacts": [
-         {
-           "name": "Jane Doe",
-           "job_title": "VP Marketing",
-           "decision_maker": true,
-           "contact_information": { "work_email": "jane@acme.com" },
-           "verification": { "verified": true, "confidence_score": 90 }
-         }
-       ]
-     }
-     ```
-     A contact needs a company it belongs to — import the company first. Contacts with a
-     `work_email` are upserted on it; contacts without one are always inserted fresh.
-
-   Both endpoints return `{ ok, summary: { total, created, updated, failed }, errors: [...] }`
-   so a bad record in a batch doesn't fail the whole import.
-
-After changing `prisma/schema.prisma`, run `npm run db:migrate` to apply it.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Responsive behaviour
+- **≥ 1024px (desktop)** — the exact design artboard (1520px), scaled to fit.
+- **< 1024px (tablet / phone)** — a fluid layout (`components/responsive/`) that reuses the design's copy, fonts, colours, illustrations and image collages:
+  - hero: logo, headline, tagline, "Explore Demo" and the 6-slide loop (stacked on phone, two columns from 768px)
+  - sections stack on phone and go two-column from 768px; collages scale to their column
+  - scroll-reveal fade-ups; `prefers-reduced-motion` is respected

@@ -80,13 +80,13 @@ export default function DemoDirectoryPage() {
   return (
     <main className={styles.page}>
       <header className={styles.topbar}>
-        <Link href="/demo" className={styles.brand}>
-          <span className={styles.brandMark}>F</span>
+        {/* <Link href="/demo" className={styles.brand}>
+          <span className={styles.brandMark}>N</span>
           <span>
-            <strong>FirmExpo</strong>
-            <small>Your business on display.</small>
+            <strong>NovaPrecesion</strong>
+            <small>Business Face.</small>
           </span>
-        </Link>
+        </Link> */}
 
         <nav className={styles.nav}>
           <a href="#industries">Industries</a>

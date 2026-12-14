@@ -1,0 +1,23 @@
+/* eslint-disable @next/next/no-img-element */
+// Generated from the FMXlive design file (node 25225: "intro-headline"). Positions are in design pixels.
+import type { CSSProperties } from "react";
+
+export const Headline6Size = { width: 653, height: 327 } as const;
+
+const base: CSSProperties = { position: "relative", width: 653, height: 327 };
+
+export default function Headline6({ style }: { style?: CSSProperties }) {
+  return (
+    <div style={{ ...base, ...style }}>
+    <p style={{ position: "absolute", left: 0, top: 0, width: 653, color: "rgba(0,0,0,1.0)", textAlign: "left", whiteSpace: "nowrap", fontFamily: "var(--font-laila)", margin: 0 }}>
+      <span style={{ display: 'block', lineHeight: '62px' }}><span style={{ color: "var(--hero-lead-color)", fontSize: 40, fontWeight: 400, letterSpacing: "0.08em" }}>{"Be a Part of Us"}</span></span>
+      <span style={{ display: 'block', lineHeight: '77.5px' }}><span style={{ fontSize: 50, fontWeight: 700, letterSpacing: "0.08em" }}>{"Join Our FirmExpo "}</span></span>
+      <span style={{ display: 'block', lineHeight: '77.5px' }}><span style={{ fontSize: 50, fontWeight: 700, letterSpacing: "0.08em" }}>{"Community."}</span></span>
+    </p>
+    <p style={{ position: "absolute", left: 0, top: 253, width: 653, color: "rgba(24,34,46,0.5)", textAlign: "left", whiteSpace: "nowrap", fontFamily: "var(--font-laila)", margin: 0 }}>
+      <span style={{ display: 'block', lineHeight: '37.2px' }}><span style={{ fontSize: 24, fontWeight: 500, letterSpacing: "0.3em" }}>{"Mail us at "}</span></span>
+      <span style={{ display: 'block', lineHeight: '37.2px' }}><span style={{ fontSize: 24, fontWeight: 500 }}>{"community@firmexpo.com"}</span></span>
+    </p>
+    </div>
+  );
+}
