@@ -15,7 +15,7 @@ export default function Footer() {
         <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <Image src="/svg/logo-footer.svg" alt="FirmExpo" width={330} height={74} />
           <a href="mailto:info@firmexpo.com" className="flex items-center gap-[10px] text-[20px] tracking-[0.08em] sm:text-[24px]">
-            <Image src="/svg/icon-mail.svg" alt="" aria-hidden width={36} height={36} />
+            <Image src="/svg/icon-mail.svg" alt="Email icon" aria-hidden width={36} height={36} />
             info@firmexpo.com
           </a>
         </div>
@@ -26,7 +26,7 @@ export default function Footer() {
             {socials.map((s) => (
               <li key={s.name}>
                 <a href={s.href} aria-label={s.name} target="_blank" rel="noopener noreferrer">
-                  <Image src={s.src} alt="" aria-hidden width={36} height={36} />
+                  <Image src={s.src} alt={s.name} aria-hidden width={36} height={36} />
                 </a>
               </li>
             ))}

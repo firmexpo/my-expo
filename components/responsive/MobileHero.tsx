@@ -57,7 +57,7 @@ export default function MobileHero() {
       {/* watermark + glow */}
       <motion.img
         src="/svg/hero-bg.svg"
-        alt=""
+        alt="FirmExpo exhibition background"
         aria-hidden
         draggable={false}
         className="pointer-events-none absolute -z-10 max-w-none select-none"
@@ -88,12 +88,12 @@ export default function MobileHero() {
               exit={{ opacity: 0 }}
               transition={{ duration: reduced ? 0 : slide === 0 && !ready ? 0.6 : 0.5, ease: easeInOut }}
             >
-              <h1 className="tracking-[0.08em] text-black">
+              <p className="tracking-[0.08em] text-black">
                 <span className="block text-[color:var(--hero-lead-color)] text-[24px] font-normal leading-[1.55] sm:text-[32px] md:text-[34px] lg:text-[40px]">{s.lead}</span>
                 <span className="block text-[26px] font-bold leading-[1.5] sm:text-[36px] md:text-[38px] lg:text-[50px]">
                   <Rest s={s} />
                 </span>
-              </h1>
+              </p>
               <p className="mt-4 whitespace-pre-line text-[15px] font-medium leading-[1.55] tracking-[0.3em] text-[rgba(24,34,46,0.5)] sm:text-[18px] md:text-[20px]">
                 {s.tagline}
               </p>
@@ -104,7 +104,7 @@ export default function MobileHero() {
                 >
                   Explore&nbsp; Demo
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/svg/arrow.svg" alt="" aria-hidden width={40} height={8} />
+                  <img src="/svg/arrow.svg" alt="Arrow pointing to the demo" aria-hidden width={40} height={8} />
                 </Link>
               )}
             </motion.div>

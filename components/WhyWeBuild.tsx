@@ -12,10 +12,10 @@ export default function WhyWeBuild() {
             get a permanent, well-designed home for their story. Visitors get a place to see what&apos;s actually
             being built, not just what&apos;s being marketed.
           </p>
-          <Image src="/svg/why-dots.svg" alt="" aria-hidden width={225} height={88} />
+          <Image src="/svg/why-dots.svg" alt="Orange decorative dots" aria-hidden width={225} height={88} />
           <Image
             src="/svg/why-lines.svg"
-            alt=""
+            alt="Orange decorative lines"
             aria-hidden
             width={635}
             height={297}
@@ -26,7 +26,7 @@ export default function WhyWeBuild() {
         <div className="relative mx-auto h-[620px] w-full max-w-[614px] sm:h-[742px]">
           <Image
             src="/svg/why-illustration.svg"
-            alt=""
+            alt="Industrial exhibition illustration"
             aria-hidden
             width={614}
             height={558}

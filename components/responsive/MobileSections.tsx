@@ -71,7 +71,7 @@ export function MobileDyt() {
           </p>
           <div className="relative mt-10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/svg/dyt-quote.svg" alt="" aria-hidden width={31} height={26} className="absolute -top-5 left-6 z-10 sm:left-8" />
+            <img src="/svg/dyt-quote.svg" alt="Quotation mark" aria-hidden width={31} height={26} className="absolute -top-5 left-6 z-10 sm:left-8" />
             <div className="flex overflow-hidden rounded-xl bg-white shadow-[0_10px_5px_rgba(236,116,10,0.2)]">
               <div className="w-[16px] shrink-0 bg-brand sm:w-[24px]" />
               <p className={`px-4 py-6 text-brand sm:px-6 sm:py-8 ${body}`}>A stage for companies to show their work</p>
@@ -98,7 +98,7 @@ export function MobileWhy() {
             built, not just what&apos;s being marketed.
           </p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/svg/why-dots.svg" alt="" aria-hidden width={225} height={88} className="mt-8 h-auto w-[150px] sm:w-[190px]" />
+          <img src="/svg/why-dots.svg" alt="Orange decorative dots" aria-hidden width={225} height={88} className="mt-8 h-auto w-[150px] sm:w-[190px]" />
         </Reveal>
         <Reveal delay={0.1} className="mx-auto w-full max-w-[420px] md:max-w-[460px]">
           <FitBox {...WhyCollageSize}>
@@ -140,7 +140,7 @@ export function MobileExhibitors() {
             <div className="flex items-center justify-center gap-5 sm:gap-10">
               {["lightbulb", "display", "goal"].map((n) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={n} src={`/svg/icon-${n}.svg`} alt="" width={152} height={152} className="h-[72px] w-[72px] sm:h-[104px] sm:w-[104px] md:h-[100px] md:w-[100px]" />
+                <img key={n} src={`/svg/icon-${n}.svg`} alt={`${n.charAt(0).toUpperCase()}${n.slice(1)} icon`} width={152} height={152} className="h-[72px] w-[72px] sm:h-[104px] sm:w-[104px] md:h-[100px] md:w-[100px]" />
               ))}
             </div>
           </div>
@@ -149,7 +149,7 @@ export function MobileExhibitors() {
             {steps.map((s) => (
               <li key={s.title} className="flex items-start gap-4 sm:gap-6">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.icon} alt="" aria-hidden width={36} height={36} className="mt-1 h-7 w-7 shrink-0 sm:h-9 sm:w-9" />
+                <img src={s.icon} alt={`${s.title} icon`} aria-hidden width={36} height={36} className="mt-1 h-7 w-7 shrink-0 sm:h-9 sm:w-9" />
                 <div className="flex flex-col gap-2">
                   <h4 className="text-[19px] font-bold leading-snug tracking-[0.08em] sm:text-[22px] md:text-[24px]">{s.title}</h4>
                   <p className={body}>{s.body}</p>
@@ -178,7 +178,7 @@ export function MobileFooter() {
           <img src="/svg/logo-footer.svg" alt="FirmExpo" width={330} height={74} className="h-auto w-[220px] sm:w-[280px]" />
           <a href="mailto:info@firmexpo.com" className="flex items-center gap-3 text-[18px] tracking-[0.08em] sm:text-[22px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/svg/icon-mail.svg" alt="" aria-hidden width={36} height={36} className="h-8 w-8" />
+            <img src="/svg/icon-mail.svg" alt="Email icon" aria-hidden width={36} height={36} className="h-8 w-8" />
             info@firmexpo.com
           </a>
         </div>
@@ -187,7 +187,7 @@ export function MobileFooter() {
             <li key={s.name}>
               <a href={s.href} aria-label={s.name} target="_blank" rel="noopener noreferrer">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.src} alt="" aria-hidden width={36} height={36} className="h-9 w-9" />
+                <img src={s.src} alt={s.name} aria-hidden width={36} height={36} className="h-9 w-9" />
               </a>
             </li>
           ))}

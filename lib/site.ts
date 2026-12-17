@@ -4,7 +4,7 @@ export const site = {
   url: "https://firmexpo.com",
   tagline: "Your business, on display",
   description:
-    "Firm Expo is a digital exposition platform where companies showcase innovations, explore industries, find industrial events, stream live summits, and connect with dealers.",
+    "Firm Expo is a digital exposition platform for showcasing innovations, live summits, and dealer connections.",
   shortDescription:
     "Firm Expo is a digital exposition platform where companies digitally expose their innovations, explore a library of industries, find industrial events nearby or on the global stage, stream live conventions and summits, build dealer and shipping connections, and join a global business community.",
   email: "info@firmexpo.com",

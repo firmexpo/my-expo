@@ -23,7 +23,7 @@ export default function Headline5({ style }: { style?: CSSProperties }) {
       <p style={{ position: "absolute", left: 16, top: 10, width: 135, color: "rgba(255,255,255,1.0)", textAlign: "center", whiteSpace: "nowrap", fontFamily: "var(--font-laila)", margin: 0 }}>
         <span style={{ display: 'block', lineHeight: '31px' }}><span style={{ fontSize: 20, fontWeight: 400 }}>{"Explore  Demo"}</span></span>
       </p>
-      <img src="/svg/gen/n24813.svg" alt="" aria-hidden draggable={false} style={{ position: "absolute", left: 157, top: 21.25, width: 40, height: 8.5 }} />
+      <img src="/svg/gen/n24813.svg" alt="Arrow pointing to the demo" aria-hidden draggable={false} style={{ position: "absolute", left: 157, top: 21.25, width: 40, height: 8.5 }} />
     </Link>
     </div>
   );

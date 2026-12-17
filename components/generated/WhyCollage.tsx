@@ -12,7 +12,7 @@ export default function WhyCollage({ style }: { style?: CSSProperties }) {
     <div style={{ position: "absolute", left: 0, top: 0, width: 613.68, height: 557.64, transform: "matrix(-1.0,0.0,0.0,1.0,644.179,-4.0)", transformOrigin: "0 0", filter: "blur(5px)" }}>
       <div style={{ position: "absolute", left: 595.68, top: 94, width: 18, height: 148, background: "rgba(217,217,217,1.0)" }} />
       <div style={{ position: "absolute", left: 529.68, top: 94, width: 51, height: 41, background: "rgba(217,217,217,1.0)" }} />
-      <img src="/svg/gen/n20859.svg" alt="" aria-hidden draggable={false} style={{ position: "absolute", left: 0, top: 0, width: 423.68, height: 557.64, opacity: 0.44 }} />
+      <img src="/svg/gen/n20859.svg" alt="Faded industrial exhibition illustration" aria-hidden draggable={false} style={{ position: "absolute", left: 0, top: 0, width: 423.68, height: 557.64, opacity: 0.44 }} />
     </div>
     <div style={{ position: "absolute", left: 0, top: 0, width: 467, height: 483, transform: "matrix(-1.0,0.0,0.0,1.0,554.5,255.0)", transformOrigin: "0 0", borderRadius: "220px 220px 0px 0px", background: "rgba(236,116,10,1.0)" }} />
     <div style={{ position: "absolute", left: 69.5, top: 238, width: 467, height: 483 }}>

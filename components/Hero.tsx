@@ -151,7 +151,7 @@ export default function Hero() {
         {/* glow ellipse */}
         <motion.img
           src="/svg/gen/ellipse-glow.svg"
-          alt=""
+          alt="Orange stage glow behind the FirmExpo exhibition"
           draggable={false}
           style={{ position: "absolute", width: 794, height: 802, transformOrigin: "0 0" }}
           initial={{ left: -1383 + 2093.7, top: -1 + 566.4, scale: 20 / 794, opacity: 1 }}

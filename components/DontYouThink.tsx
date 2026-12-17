@@ -7,7 +7,7 @@ export default function DontYouThink() {
         <div className="relative mx-auto h-[560px] w-full max-w-[520px] lg:h-[812px] lg:max-w-none">
           <Image
             src="/svg/dyt-shapes.svg"
-            alt=""
+            alt="Orange exhibition display shapes"
             aria-hidden
             width={371}
             height={648}
@@ -40,7 +40,7 @@ export default function DontYouThink() {
           <div className="relative">
             <Image
               src="/svg/dyt-quote.svg"
-              alt=""
+              alt="Quotation mark"
               aria-hidden
               width={31}
               height={26}

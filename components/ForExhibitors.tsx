@@ -32,9 +32,9 @@ export default function ForExhibitors() {
           <div aria-hidden className="flex flex-col gap-2.5">
             <div className="h-[5px] bg-brand" />
             <div className="flex items-center justify-center gap-6 sm:gap-[50px]">
-              <Image src="/svg/icon-lightbulb.svg" alt="" width={152} height={152} className="h-24 w-24 sm:h-[152px] sm:w-[152px]" />
-              <Image src="/svg/icon-display.svg" alt="" width={152} height={152} className="h-24 w-24 sm:h-[152px] sm:w-[152px]" />
-              <Image src="/svg/icon-goal.svg" alt="" width={152} height={152} className="h-24 w-24 sm:h-[152px] sm:w-[152px]" />
+              <Image src="/svg/icon-lightbulb.svg" alt="Lightbulb icon" width={152} height={152} className="h-24 w-24 sm:h-[152px] sm:w-[152px]" />
+              <Image src="/svg/icon-display.svg" alt="Display screen icon" width={152} height={152} className="h-24 w-24 sm:h-[152px] sm:w-[152px]" />
+              <Image src="/svg/icon-goal.svg" alt="Goal target icon" width={152} height={152} className="h-24 w-24 sm:h-[152px] sm:w-[152px]" />
             </div>
             <div className="h-[5px] bg-brand" />
           </div>
@@ -42,7 +42,7 @@ export default function ForExhibitors() {
           <ol className="flex flex-col gap-8">
             {steps.map((s) => (
               <li key={s.title} className="flex items-start gap-[30px]">
-                <Image src={s.icon} alt="" aria-hidden width={36} height={36} className="mt-3 shrink-0" />
+                <Image src={s.icon} alt={`${s.title} icon`} aria-hidden width={36} height={36} className="mt-3 shrink-0" />
                 <div className="flex flex-col gap-2.5">
                   <h4 className="text-[22px] font-bold leading-snug sm:text-[28px]">{s.title}</h4>
                   <p className="text-[18px] leading-[1.6] sm:text-[24px]">{s.body}</p>
