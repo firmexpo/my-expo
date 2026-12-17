@@ -1,9 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
 // Generated from the FMXlive design file (node 20724: "footer"). Positions are in design pixels.
 import type { CSSProperties } from "react";
+import Link from "next/link";
 import { site } from "@/lib/site";
 
-export const FooterSize = { width: 1520, height: 289.93 } as const;
+export const FooterSize = { width: 1520, height: 344 } as const;
 
 const socials = [
   { name: "LinkedIn", href: site.linkedin },
@@ -12,7 +13,7 @@ const socials = [
   { name: "X", href: site.twitter },
 ];
 
-const base: CSSProperties = { position: "relative", width: 1520, height: 289.93, overflow: "hidden", background: "rgba(23,34,46,1.0)" };
+const base: CSSProperties = { position: "relative", width: 1520, height: 344, overflow: "hidden", background: "rgba(23,34,46,1.0)" };
 
 export default function Footer({ style }: { style?: CSSProperties }) {
   return (
@@ -36,6 +37,14 @@ export default function Footer({ style }: { style?: CSSProperties }) {
       </div>
     </div>
     <img src="/svg/gen/n20757.svg" alt="Your business, on display" aria-hidden draggable={false} style={{ position: "absolute", left: 30, top: 166.86, width: 1460, height: 123.07 }} />
+    <div style={{ position: "absolute", left: 30, top: 304, width: 1460, display: "flex", alignItems: "center", justifyContent: "space-between", color: "rgba(255,255,255,0.7)", fontFamily: "var(--font-laila)", fontSize: 16, letterSpacing: "0.08em", lineHeight: "24px" }}>
+      <span>© 2026 FirmExpo. All rights reserved.</span>
+      <span style={{ display: "flex", gap: 24 }}>
+        <Link href="/about" style={{ color: "inherit", textDecoration: "none" }}>About</Link>
+        <Link href="/demo" style={{ color: "inherit", textDecoration: "none" }}>Demo</Link>
+        <a href={`mailto:${site.email}`} style={{ color: "inherit", textDecoration: "none" }}>Contact</a>
+      </span>
+    </div>
     </div>
   );
 }

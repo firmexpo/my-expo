@@ -41,6 +41,10 @@ Most company work never reaches the people who would care about it. Firm Expo gi
 - For Exhibitors — how a company joins the floor
 - Contact — email and social profiles
 
+## About
+
+- https://firmexpo.com/about — who FirmExpo is for, the six perspectives on a business, why the platform is being built, and how an exhibitor goes from a first note to a live exhibit.
+
 ## Demo
 
 - https://firmexpo.com/demo — an interactive sample exhibition showing how a company appears on Firm Expo: company profiles, products, locations, team, and go-live flows.

@@ -30,12 +30,13 @@ export default function ExhibitionFooter({
           {/* <Link href={`${base}/products`}>Products</Link> */}
           <Link href={`${base}/go-live`}>Go Live</Link>
           {/* <Link href="/demo">All exhibitors</Link> */}
+          <Link href="/about">About FirmExpo</Link>
 
         </div>
       </div>
 
       <div className={styles.footerBase}>
-        <span>© {new Date().getFullYear()} FirmExpo</span>
+        <span>© 2026 FirmExpo. All rights reserved.</span>
         <span>{name} is a fictional company, shown for demonstration.</span>
       </div>
     </footer>

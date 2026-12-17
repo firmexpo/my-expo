@@ -34,6 +34,9 @@ export default function Footer() {
         </div>
 
         <Image src="/svg/wordmark-footer.svg" alt="Your business on display" width={492} height={58} className="h-auto w-full max-w-[492px]" />
+        <p className="text-center text-[14px] tracking-[0.08em] text-white/70">
+          © 2026 FirmExpo. All rights reserved.
+        </p>
       </div>
     </footer>
   );

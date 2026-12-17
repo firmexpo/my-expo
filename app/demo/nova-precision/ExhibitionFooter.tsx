@@ -24,11 +24,12 @@ export default function ExhibitionFooter() {
           <Link href={`${base}/go-live`}>Go Live</Link>
           {/* <Link href="/exhibitors">Exhibitors</Link> */}
           {/* <Link href="/contact">Contact</Link> */}
+          <Link href="/about">About FirmExpo</Link>
         </div>
       </div>
 
       <div className={styles.footerBase}>
-        <span>© {new Date().getFullYear()} FirmExpo</span>
+        <span>© 2026 FirmExpo. All rights reserved.</span>
         <span>NovaPrecision is a fictional company, shown for demonstration.</span>
       </div>
     </footer>
