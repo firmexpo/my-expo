@@ -40,10 +40,27 @@ const upcomingSummits = [
     imageHeight: 720,
     tags: ["Global alliances", "Future industries", "MSMEs & talent"],
   },
+  {
+    href: "/summits/web-summit-qatar-2027",
+    dateLabel: "31 Jan–3 Feb 2027",
+    dateKicker: "31 January–3 February 2027 · Doha",
+    title: "Web Summit Qatar 2027",
+    subtitle: "4th edition · Doha Exhibition and Convention Center",
+    summary:
+      "The fourth edition of Web Summit Qatar brings 30,000+ attendees, 1,600 startups, and 150+ partners to DECC for four days of AI, venture, policy, media, and fintech conversations.",
+    location: "Doha, Qatar",
+    venue: "Doha Exhibition and Convention Center (DECC)",
+    image: "/images/summits/websummit-qatar-2027.jpg",
+    imageAlt:
+      "A packed Centre Stage at Web Summit Qatar with Web Summit Qatar branding and speakers on large screens",
+    imageWidth: 2048,
+    imageHeight: 1365,
+    tags: ["AI & robotics", "Startups & venture", "Fintech & policy"],
+  },
 ];
 
 const indexDescription =
-  "Index of upcoming business summits and conventions on FirmExpo: MBP 2026 Bangkok (21–22 Dec 2026) and Vibrant Gujarat Global Summit 2027 (10–12 Jan 2027). Open each listing for full details, programme, venue, and official sources.";
+  "Index of upcoming business summits from FirmExpo: MBP 2026 Bangkok (21–22 Dec 2026), Vibrant Gujarat Global Summit 2027 (10–12 Jan 2027), and Web Summit Qatar 2027 (31 Jan–3 Feb 2027).";
 
 export const metadata: Metadata = {
   title: "Business Summits",
@@ -59,6 +76,10 @@ export const metadata: Metadata = {
     "VGGS 2027",
     "Gandhinagar global summit",
     "Mahatma Mandir summit",
+    "Web Summit Qatar 2027",
+    "Web Summit Doha 2027",
+    "Doha tech conference",
+    "DECC Doha summit",
     "management and business practices",
     "international business conference",
   ],
@@ -68,14 +89,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: site.name,
-    title: "Upcoming Business Summits — MBP 2026 & VGGS 2027",
+    title: "Upcoming Business Summits — 2026 & 2027",
     description: indexDescription,
     url: "/summits",
     locale: site.locale,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Upcoming Business Summits — MBP 2026 & VGGS 2027",
+    title: "Upcoming Business Summits — 2026 & 2027",
     description: indexDescription,
     site: site.twitterHandle,
     creator: site.twitterHandle,
@@ -140,7 +161,8 @@ export default function SummitsPage() {
             <p className={styles.lead}>
               The index of upcoming business summits and conventions FirmExpo is
               following. Each listing previews what is coming up; open a summit
-              for the full guide, programme, venue, official links, and video.
+              for the full guide, programme focus, venue, official links, and
+              key details.
             </p>
             <div className={styles.actions}>
               <a href="#upcoming" className={styles.primaryButton}>
@@ -179,7 +201,7 @@ export default function SummitsPage() {
               <span>Index</span>
             </div>
             <div className={styles.passDate}>
-              <span className={styles.passDay}>02</span>
+              <span className={styles.passDay}>03</span>
               <span className={styles.passMonth}>Upcoming</span>
             </div>
             <h2>On the calendar</h2>
@@ -195,7 +217,7 @@ export default function SummitsPage() {
               </div>
               <div>
                 <dt>Locations</dt>
-                <dd>Bangkok · Gandhinagar</dd>
+                <dd>Bangkok · Gandhinagar · Doha</dd>
               </div>
               <div>
                 <dt>Format</dt>
@@ -203,11 +225,11 @@ export default function SummitsPage() {
               </div>
               <div>
                 <dt>Summits listed</dt>
-                <dd>02</dd>
+                <dd>03</dd>
               </div>
             </dl>
             <p className={styles.passThemes}>
-              Management · Trade · Investment · Future industries
+              Management · Trade · Investment · Technology
             </p>
           </aside>
         </section>
@@ -221,7 +243,7 @@ export default function SummitsPage() {
               <div>
                 <p className={styles.sectionKicker}>Upcoming summits</p>
                 <h2 className={styles.h2}>
-                  Two summits, <span>on the calendar.</span>
+                  Three summits, <span>on the calendar.</span>
                 </h2>
               </div>
               <p className={styles.focusIntro}>
