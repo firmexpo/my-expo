@@ -40,6 +40,7 @@ export default function Footer({ style }: { style?: CSSProperties }) {
     <div style={{ position: "absolute", left: 30, top: 304, width: 1460, display: "flex", alignItems: "center", justifyContent: "space-between", color: "rgba(255,255,255,0.7)", fontFamily: "var(--font-laila)", fontSize: 16, letterSpacing: "0.08em", lineHeight: "24px" }}>
       <span>© 2026 FirmExpo. All rights reserved.</span>
       <span style={{ display: "flex", gap: 24 }}>
+        <Link href="/summits" style={{ color: "inherit", textDecoration: "none" }}>Summits</Link>
         <Link href="/about" style={{ color: "inherit", textDecoration: "none" }}>About</Link>
         <Link href="/demo" style={{ color: "inherit", textDecoration: "none" }}>Demo</Link>
         <a href={`mailto:${site.email}`} style={{ color: "inherit", textDecoration: "none" }}>Contact</a>

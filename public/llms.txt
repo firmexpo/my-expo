@@ -45,6 +45,12 @@ Most company work never reaches the people who would care about it. Firm Expo gi
 
 - https://firmexpo.com/about — who FirmExpo is for, the six perspectives on a business, why the platform is being built, and how an exhibitor goes from a first note to a live exhibit.
 
+## Business Summits
+
+- https://firmexpo.com/summits — FirmExpo's index of upcoming business summits and conventions, sorted by start date. Listings preview each summit and link to its detail page; full programme, venue, organiser, and source details live on the detail pages.
+- https://firmexpo.com/summits/mbp-2026-bangkok — MBP 2026 Bangkok International Conference on Management & Business Practices, 21–22 December 2026 at ibis Styles Bangkok Ratchada, Bangkok, Thailand. Organised by Eurasia Research / SSHRA; themes: management, business, economics, policy; language: English; contact: convener@eurasiaresearch.info. Source listing: https://www.eventbrite.com/e/mbp-2026-bangkok-int-conf-on-management-business-practices-21-22-dec-tickets-1514993599639
+- https://firmexpo.com/summits/vibrant-gujarat-global-summit-2027 — Vibrant Gujarat Global Summit 2027 (VGGS 2027), the 11th Global Summit, 10–12 January 2027 at Mahatma Mandir Convention and Exhibition Centre, Gandhinagar, Gujarat, India. Theme: Viksit Gujarat – Shaping Global Future. Organised by the Government of Gujarat. Includes the official promo video from the Vibrant Gujarat YouTube channel, three-day themes, focus sectors, venue, and links to official sources. Global Trade Show: 9–13 January 2027, Helipad Exhibition Centre, Gandhinagar. Official website: https://www.vibrantgujarat.com/ · Official video: https://www.youtube.com/watch?v=ScyhbHPpd-8 · Brochure: https://cdn-vg.vibrantgujarat.com/public/VGGS_2027_Brochure_New_Version.pdf · Contact: support@vibrantgujarat.com
+
 ## Demo
 
 - https://firmexpo.com/demo — an interactive sample exhibition showing how a company appears on Firm Expo: company profiles, products, locations, team, and go-live flows.

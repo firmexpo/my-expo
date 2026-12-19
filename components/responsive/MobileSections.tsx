@@ -197,6 +197,7 @@ export function MobileFooter() {
         <img src="/svg/wordmark-footer.svg" alt="Your business on display" width={492} height={58} className="h-auto w-full max-w-[360px] self-center sm:max-w-[492px]" />
         <div className="flex flex-col items-center gap-3">
           <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[14px] tracking-[0.08em] text-white/80 sm:text-[15px]">
+            <Link href="/summits" className="transition-colors hover:text-white">Summits</Link>
             <Link href="/about" className="transition-colors hover:text-white">About</Link>
             <Link href="/demo" className="transition-colors hover:text-white">Demo</Link>
             <a href={`mailto:${site.email}`} className="transition-colors hover:text-white">Contact</a>
