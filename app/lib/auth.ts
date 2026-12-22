@@ -1,93 +1,192 @@
-const SESSION_COOKIE = "firm_expo_admin_session";
-const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+import { createHash, randomBytes } from "crypto";
+import type { AdminRole } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import {
+  ADMIN_SESSION_COOKIE,
+  ADMIN_SESSION_MAX_AGE_SECONDS,
+  ADMIN_SESSION_TTL_MS,
+} from "./auth-config";
 
-const encoder = new TextEncoder();
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$ZF1lLBcoAIcaUXWtyxiqqug0AkBlXMmyY/5YZ4FmRMzhXObOaRGmC";
 
-function hexEncode(buffer: ArrayBuffer): string {
-  return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+export type AdminSessionUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: AdminRole;
+};
+
+export type AdminSessionInfo = {
+  user: AdminSessionUser;
+  sessionId: string;
+  expiresAt: Date;
+};
+
+type SessionMetadata = {
+  ipAddress?: string | null;
+  userAgent?: string | null;
+};
+
+function hashSessionToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
 }
 
-function hexDecode(hex: string): ArrayBuffer {
-  const bytes = hex.match(/.{1,2}/g) ?? [];
-  const buffer = new ArrayBuffer(bytes.length);
-  const view = new Uint8Array(buffer);
-  bytes.forEach((b, i) => {
-    view[i] = parseInt(b, 16);
+function createSessionToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+function getCookieOptions(expires?: Date) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    ...(expires
+      ? { expires }
+      : { maxAge: ADMIN_SESSION_MAX_AGE_SECONDS }),
+  };
+}
+
+export async function validateAdminCredentials(
+  emailInput: string,
+  password: string
+): Promise<AdminSessionUser | null> {
+  const email = emailInput.trim().toLowerCase();
+  if (!email || !password) return null;
+
+  const user = await prisma.adminUser.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      passwordHash: true,
+      isActive: true,
+    },
   });
-  return buffer;
-}
 
-async function getKey(secret: string) {
-  return crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign", "verify"]
+  const passwordMatches = await bcrypt.compare(
+    password,
+    user?.passwordHash || DUMMY_PASSWORD_HASH
   );
+
+  if (!user || !user.isActive || !passwordMatches) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+  };
 }
 
-function requireSecret(): string {
-  const secret = process.env.ADMIN_SESSION_SECRET;
-  if (!secret) {
-    throw new Error(
-      "ADMIN_SESSION_SECRET is not set. Add it to your .env file."
-    );
+export async function createAdminSession(
+  userId: string,
+  metadata: SessionMetadata = {}
+): Promise<{ token: string; expiresAt: Date }> {
+  const token = createSessionToken();
+  const tokenHash = hashSessionToken(token);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ADMIN_SESSION_TTL_MS);
+
+  await prisma.$transaction([
+    prisma.adminSession.deleteMany({
+      where: { expiresAt: { lte: now } },
+    }),
+    prisma.adminSession.create({
+      data: {
+        tokenHash,
+        userId,
+        expiresAt,
+        ipAddress: metadata.ipAddress?.slice(0, 45) || null,
+        userAgent: metadata.userAgent?.slice(0, 255) || null,
+      },
+    }),
+    prisma.adminUser.update({
+      where: { id: userId },
+      data: { lastLoginAt: now },
+    }),
+  ]);
+
+  return { token, expiresAt };
+}
+
+export async function setAdminSessionCookie(
+  token: string,
+  expiresAt: Date
+): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(ADMIN_SESSION_COOKIE, token, getCookieOptions(expiresAt));
+}
+
+export async function getAdminSession(): Promise<AdminSessionInfo | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
+  if (!token) return null;
+
+  const session = await prisma.adminSession.findUnique({
+    where: { tokenHash: hashSessionToken(token) },
+    select: {
+      id: true,
+      expiresAt: true,
+      user: {
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          isActive: true,
+        },
+      },
+    },
+  });
+
+  const now = new Date();
+  if (!session || !session.user.isActive || session.expiresAt <= now) {
+    if (session) {
+      await prisma.adminSession
+        .deleteMany({ where: { id: session.id } })
+        .catch(() => undefined);
+    }
+    return null;
   }
-  return secret;
+
+  return {
+    sessionId: session.id,
+    expiresAt: session.expiresAt,
+    user: {
+      id: session.user.id,
+      email: session.user.email,
+      name: session.user.name,
+      role: session.user.role,
+    },
+  };
 }
 
-/** Creates a signed, expiring session token to store in a cookie. */
-export async function createSessionToken(): Promise<string> {
-  const secret = requireSecret();
-  const expires = Date.now() + SESSION_TTL_MS;
-  const payload = `admin.${expires}`;
-  const key = await getKey(secret);
-  const signature = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    encoder.encode(payload)
-  );
-  return `${payload}.${hexEncode(signature)}`;
+export async function requireAdminSession(): Promise<AdminSessionInfo> {
+  const session = await getAdminSession();
+  if (!session) redirect("/login");
+  return session;
 }
 
-/** Verifies a session token's signature and expiry. */
-export async function verifySessionToken(
-  token: string | undefined | null
-): Promise<boolean> {
-  if (!token) return false;
+export async function destroyAdminSession(): Promise<void> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
 
-  let secret: string;
+  cookieStore.set(ADMIN_SESSION_COOKIE, "", getCookieOptions(new Date(0)));
+
+  if (!token) return;
+
   try {
-    secret = requireSecret();
-  } catch {
-    return false;
-  }
-
-  const parts = token.split(".");
-  if (parts.length !== 3) return false;
-
-  const [role, expiresStr, signatureHex] = parts;
-  if (role !== "admin") return false;
-
-  const expires = Number(expiresStr);
-  if (!Number.isFinite(expires) || Date.now() > expires) return false;
-
-  try {
-    const key = await getKey(secret);
-    const payload = `${role}.${expiresStr}`;
-    return await crypto.subtle.verify(
-      "HMAC",
-      key,
-      hexDecode(signatureHex),
-      encoder.encode(payload)
-    );
-  } catch {
-    return false;
+    await prisma.adminSession.deleteMany({
+      where: { tokenHash: hashSessionToken(token) },
+    });
+  } catch (error) {
+    console.error("Failed to delete admin session from database:", error);
   }
 }
-
-export const ADMIN_SESSION_COOKIE = SESSION_COOKIE;
-export const ADMIN_SESSION_MAX_AGE_SECONDS = SESSION_TTL_MS / 1000;

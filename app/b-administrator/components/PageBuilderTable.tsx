@@ -1,0 +1,449 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import styles from "../admin.module.css";
+import {
+  BuilderIcon,
+  CloseIcon,
+  EyeIcon,
+  PlusIcon,
+} from "./AdminIcons";
+import {
+  fetchPageBuilderPages,
+  updatePageBuilderPageStatus,
+  type PageBuilderPagination,
+} from "../lib/page-builder-api";
+import { buildIsolatedPreviewHtml } from "../lib/page-preview";
+import type {
+  PageBuilderRecord,
+  PageStatus,
+} from "../lib/templates";
+
+const TABLE_PAGE_SIZE = 8;
+
+const STATUS_LABELS: Record<PageStatus, string> = {
+  draft: "Draft",
+  disabled: "Disabled",
+  enabled: "Enabled",
+};
+
+function messageFromError(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : "Something went wrong. Please try again.";
+}
+
+function formatUpdated(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unknown";
+
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function statusClass(status: PageStatus): string {
+  if (status === "enabled") return styles.pbStatusEnabled;
+  if (status === "disabled") return styles.pbStatusDisabled;
+  return styles.pbStatusDraft;
+}
+
+export default function PageBuilderTable() {
+  const [pages, setPages] = useState<PageBuilderRecord[]>([]);
+  const [pagination, setPagination] = useState<PageBuilderPagination | null>(
+    null
+  );
+  const [page, setPage] = useState(1);
+  const [ready, setReady] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [preview, setPreview] = useState<{
+    page: PageBuilderRecord;
+    html: string;
+  } | null>(null);
+
+  const loadPage = useCallback(async (requestedPage: number) => {
+    setLoading(true);
+    setError("");
+
+    try {
+      let result = await fetchPageBuilderPages({
+        page: requestedPage,
+        pageSize: TABLE_PAGE_SIZE,
+      });
+      const lastPage = Math.max(1, result.pagination.totalPages);
+
+      if (requestedPage > lastPage) {
+        result = await fetchPageBuilderPages({
+          page: lastPage,
+          pageSize: TABLE_PAGE_SIZE,
+        });
+      }
+
+      setPages(result.items);
+      setPagination(result.pagination);
+      setPage(
+        result.pagination.totalPages === 0 ? 1 : result.pagination.page
+      );
+    } catch (caught) {
+      setError(messageFromError(caught));
+    } finally {
+      setReady(true);
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPage(1);
+  }, [loadPage]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 3400);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!preview) return;
+
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreview(null);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", close);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", close);
+    };
+  }, [preview]);
+
+  async function handleStatusChange(
+    record: PageBuilderRecord,
+    status: PageStatus
+  ) {
+    if (record.status === status || updatingId) return;
+
+    setUpdatingId(record.id);
+    setActionError("");
+    setNotice("");
+
+    try {
+      const updated = await updatePageBuilderPageStatus(record.id, status);
+      setPages((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item))
+      );
+      setNotice(`${updated.name} is now ${STATUS_LABELS[status].toLowerCase()}.`);
+    } catch (caught) {
+      setActionError(messageFromError(caught));
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  function openIsolatedPreview(record: PageBuilderRecord) {
+    setPreview({
+      page: record,
+      html: buildIsolatedPreviewHtml(record),
+    });
+  }
+
+  const total = pagination?.total ?? pages.length;
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.pageHeader}>
+        <div className={styles.headerCopy}>
+          <p className={styles.eyebrow}>Page management</p>
+          <h1 className={styles.pageTitle}>Page builder table</h1>
+          <p className={styles.pageLead}>
+            Review every saved HTML page, move it between draft, disabled, or
+            enabled, and inspect the rendered result in an isolated preview.
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          <Link
+            href="/b-administrator/template-builder?new=1"
+            className={styles.buttonSecondary}
+          >
+            <PlusIcon />
+            New HTML page
+          </Link>
+          <Link
+            href="/b-administrator/template-builder"
+            className={styles.buttonPrimary}
+          >
+            <BuilderIcon />
+            Open builder
+          </Link>
+        </div>
+      </header>
+
+      <section className={styles.panel} aria-labelledby="pages-table-title">
+        <div className={styles.pbPanelHead}>
+          <div>
+            <h2 id="pages-table-title" className={styles.pbPanelTitle}>
+              Saved HTML pages
+            </h2>
+            <p className={styles.pbPanelCopy}>
+              Status changes save immediately. Isolated previews run with
+              scripts, forms, and same-origin access blocked.
+            </p>
+          </div>
+          <span className={styles.panelMeta}>
+            {ready ? `${total} ${total === 1 ? "page" : "pages"}` : "Loading"}
+          </span>
+        </div>
+
+        {actionError ? (
+          <p className={styles.pbNoticeError} role="alert">
+            {actionError}
+          </p>
+        ) : null}
+        {notice ? (
+          <p className={styles.pbNotice} role="status">
+            {notice}
+          </p>
+        ) : null}
+
+        {!ready ? (
+          <p className={styles.pbLoading} role="status">
+            Loading page builder table…
+          </p>
+        ) : error ? (
+          <div className={`${styles.workspaceError} ${styles.pbError}`} role="alert">
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={() => void loadPage(page)}
+              disabled={loading}
+            >
+              Try again
+            </button>
+          </div>
+        ) : pages.length ? (
+          <>
+            <div className={styles.pbTableWrap}>
+              <table className={styles.pbTable}>
+                <thead>
+                  <tr>
+                    <th scope="col">Page</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Updated</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pages.map((record) => {
+                    const rowBusy = updatingId === record.id;
+                    const actionsDisabled = updatingId !== null;
+
+                    return (
+                      <tr key={record.id} aria-busy={rowBusy}>
+                        <td>
+                          <Link
+                            href={`/b-administrator/template-builder?load=${encodeURIComponent(record.id)}`}
+                            className={styles.pbPage}
+                            title={`Open ${record.name} in the builder`}
+                          >
+                            <strong>{record.name}</strong>
+                            <span>HTML page</span>
+                          </Link>
+                        </td>
+                        <td>
+                          <span
+                            className={`${styles.pbStatus} ${statusClass(record.status)}`}
+                          >
+                            {STATUS_LABELS[record.status]}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={styles.pbUpdated}>
+                            {formatUpdated(record.updatedAt)}
+                          </span>
+                        </td>
+                        <td>
+                          <div className={styles.pbActions}>
+                            <button
+                              type="button"
+                              className={`${styles.pbAction} ${record.status === "draft" ? styles.pbActionCurrent : ""}`}
+                              onClick={() =>
+                                void handleStatusChange(record, "draft")
+                              }
+                              disabled={
+                                actionsDisabled || record.status === "draft"
+                              }
+                              aria-label={`Set ${record.name} to draft`}
+                              title="Set page to draft"
+                            >
+                              Draft
+                            </button>
+                            <button
+                              type="button"
+                              className={`${styles.pbAction} ${record.status === "disabled" ? styles.pbActionCurrent : ""}`}
+                              onClick={() =>
+                                void handleStatusChange(record, "disabled")
+                              }
+                              disabled={
+                                actionsDisabled || record.status === "disabled"
+                              }
+                              aria-label={`Disable ${record.name}`}
+                              title="Disable page"
+                            >
+                              Disable
+                            </button>
+                            <button
+                              type="button"
+                              className={`${styles.pbAction} ${record.status === "enabled" ? styles.pbActionCurrent : ""}`}
+                              onClick={() =>
+                                void handleStatusChange(record, "enabled")
+                              }
+                              disabled={
+                                actionsDisabled || record.status === "enabled"
+                              }
+                              aria-label={`Enable ${record.name}`}
+                              title="Enable page"
+                            >
+                              Enable
+                            </button>
+                            <button
+                              type="button"
+                              className={`${styles.pbAction} ${styles.pbPreviewAction}`}
+                              onClick={() => openIsolatedPreview(record)}
+                              aria-label={`Preview isolated ${record.name}`}
+                              title="Open isolated preview"
+                            >
+                              <EyeIcon />
+                              Preview isolated
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {pagination && pagination.total > 0 ? (
+              <div className={`${styles.workspacePager} ${styles.pbTableFooter}`}>
+                <span>
+                  Page {pagination.page} of{" "}
+                  {Math.max(1, pagination.totalPages)} · {pagination.total}{" "}
+                  saved
+                </span>
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => void loadPage(page - 1)}
+                    disabled={loading || !pagination.hasPreviousPage}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void loadPage(page + 1)}
+                    disabled={loading || !pagination.hasNextPage}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <div className={`${styles.emptyTemplates} ${styles.pbEmpty}`}>
+            <span aria-hidden="true">
+              <BuilderIcon />
+            </span>
+            <strong>No saved HTML pages yet</strong>
+            <p>
+              Create an HTML page in the builder, save it to the database, and
+              it will appear here with draft, disable, enable, and isolated
+              preview controls.
+            </p>
+            <Link
+              href="/b-administrator/template-builder"
+              className={styles.buttonPrimary}
+            >
+              <BuilderIcon />
+              Open builder
+            </Link>
+          </div>
+        )}
+      </section>
+
+      {preview ? (
+        <div
+          className={styles.pbModalBackdrop}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPreview(null);
+          }}
+        >
+          <div
+            className={styles.pbModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="isolated-preview-title"
+            aria-describedby="isolated-preview-note"
+          >
+            <header className={styles.pbModalHeader}>
+              <div>
+                <p className={styles.pbModalKicker}>Isolated preview</p>
+                <h2 id="isolated-preview-title">{preview.page.name}</h2>
+                <p>
+                  {preview.page.name} · {STATUS_LABELS[preview.page.status]}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.pbModalClose}
+                onClick={() => setPreview(null)}
+                aria-label="Close isolated preview"
+                title="Close preview"
+              >
+                <CloseIcon />
+              </button>
+            </header>
+
+            <div className={styles.pbPreviewStage}>
+              <iframe
+                title={`Isolated preview of ${preview.page.name}`}
+                srcDoc={preview.html}
+                sandbox=""
+                referrerPolicy="no-referrer"
+                className={styles.pbPreviewFrame}
+              />
+            </div>
+
+            <footer className={styles.pbModalFooter}>
+              <span
+                className={`${styles.pbStatus} ${statusClass(preview.page.status)}`}
+              >
+                {STATUS_LABELS[preview.page.status]}
+              </span>
+              <p id="isolated-preview-note">
+                Sandboxed iframe: scripts, forms, popups, and same-origin
+                access are blocked.
+              </p>
+              <Link
+                href={`/b-administrator/template-builder?load=${encodeURIComponent(preview.page.id)}`}
+              >
+                Open in builder
+              </Link>
+            </footer>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

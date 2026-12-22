@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  ADMIN
+  EDITOR
+}
+
+enum PageBuilderMode {
+  BLOCKS
+  HTML
+}
+
+enum PageBuilderStatus {
+  DRAFT
+  DISABLED
+  ENABLED
+}
+
+enum SummitStatus {
+  DRAFT
+  PENDING
+  REVIEW
+  PUBLIC
+}
+
+model AdminUser {
+  id                      String            @id @default(cuid())
+  email                   String            @unique @db.VarChar(191)
+  name                    String            @db.VarChar(120)
+  passwordHash            String            @db.VarChar(255)
+  role                    AdminRole         @default(ADMIN)
+  isActive                Boolean           @default(true)
+  lastLoginAt             DateTime?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+  sessions                AdminSession[]
+  createdPageBuilderPages PageBuilderPage[] @relation("PageBuilderCreatedBy")
+  updatedPageBuilderPages PageBuilderPage[] @relation("PageBuilderUpdatedBy")
+  createdSummits          Summit[]          @relation("SummitCreatedBy")
+  updatedSummits          Summit[]          @relation("SummitUpdatedBy")
+
+  @@index([isActive])
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique @db.VarChar(64)
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  ipAddress String?   @db.VarChar(45)
+  userAgent String?   @db.VarChar(255)
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model PageBuilderPage {
+  id                  String            @id @default(cuid())
+  name                String            @db.VarChar(160)
+  mode                PageBuilderMode   @default(HTML)
+  status              PageBuilderStatus @default(DRAFT)
+  pageCodeBase64      String            @db.LongText
+  templateStateBase64 String            @db.LongText
+  createdById         String?           @db.VarChar(191)
+  updatedById         String?           @db.VarChar(191)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  createdBy           AdminUser?        @relation("PageBuilderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy           AdminUser?        @relation("PageBuilderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  summits             Summit[]
+
+  @@index([status])
+  @@index([updatedAt])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("page_builder_pages")
+}
+
+model Summit {
+  id          String          @id @default(cuid())
+  name        String          @db.VarChar(160)
+  slug        String          @unique @db.VarChar(191)
+  status      SummitStatus    @default(DRAFT)
+  metadata    Json
+  pageId      String          @db.VarChar(191)
+  createdById String?         @db.VarChar(191)
+  updatedById String?         @db.VarChar(191)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  page        PageBuilderPage @relation(fields: [pageId], references: [id], onDelete: Restrict)
+  createdBy   AdminUser?      @relation("SummitCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy   AdminUser?      @relation("SummitUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([pageId])
+  @@index([updatedAt])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("summits")
+}

@@ -494,6 +494,10 @@
   background: #fffaf6;
 }
 
+.publishedSection {
+  background: #ffffff;
+}
+
 .focusHeader {
   display: flex;
   flex-wrap: wrap;

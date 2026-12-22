@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getPublicSummits } from "@/app/lib/summit-service";
 import Stage from "@/components/Stage";
 import Footer, { FooterSize } from "@/components/generated/Footer";
 import { MobileFooter } from "@/components/responsive/MobileSections";
 import { site } from "@/lib/site";
+import {
+  getFirstSummitImage,
+  summitPath,
+  type SummitRecord,
+} from "@/lib/summits";
 import styles from "./summits.module.css";
+
+export const dynamic = "force-dynamic";
 
 const upcomingSummits = [
   {
@@ -103,7 +111,26 @@ export const metadata: Metadata = {
   },
 };
 
-export default function SummitsPage() {
+export default async function SummitsPage() {
+  let publishedSummits: SummitRecord[] = [];
+
+  try {
+    publishedSummits = await getPublicSummits();
+  } catch (error) {
+    console.error("Failed to load published summits:", error);
+  }
+
+  const listedSummits = [
+    ...upcomingSummits.map((summit) => ({
+      href: summit.href,
+      title: summit.title,
+    })),
+    ...publishedSummits.map((summit) => ({
+      href: summitPath(summit.slug),
+      title: summit.metadata.title || summit.name,
+    })),
+  ];
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -112,7 +139,7 @@ export default function SummitsPage() {
     url: `${site.url}/summits`,
     mainEntity: {
       "@type": "ItemList",
-      itemListElement: upcomingSummits.map((summit, index) => ({
+      itemListElement: listedSummits.map((summit, index) => ({
         "@type": "ListItem",
         position: index + 1,
         url: `${site.url}${summit.href}`,
@@ -308,6 +335,98 @@ export default function SummitsPage() {
             </div>
           </div>
         </section>
+
+        {publishedSummits.length > 0 ? (
+          <section
+            className={`${styles.section} ${styles.publishedSection}`}
+            aria-labelledby="published-summits-title"
+          >
+            <div className={styles.sectionInner}>
+              <div className={styles.focusHeader}>
+                <div>
+                  <p className={styles.sectionKicker}>
+                    Published from the workspace
+                  </p>
+                  <h2 id="published-summits-title" className={styles.h2}>
+                    {publishedSummits.length === 1
+                      ? "A new summit,"
+                      : "New summits,"}{" "}
+                    <span>just published.</span>
+                  </h2>
+                </div>
+                <p className={styles.focusIntro}>
+                  {publishedSummits.length === 1
+                    ? "One newly published summit guide"
+                    : `${publishedSummits.length} newly published summit guides`}{" "}
+                  from the FirmExpo administrator workspace. Each opens its
+                  own full page with the latest details.
+                </p>
+              </div>
+
+              <div className={styles.summitIndexGrid}>
+                {publishedSummits.map((summit) => {
+                  const href = summitPath(summit.slug);
+                  const image = getFirstSummitImage(summit.metadata);
+                  const imageUrl = image?.url || "/svg/hero-4.svg";
+                  const description =
+                    summit.metadata.description ||
+                    "Open this summit for the full page published from the FirmExpo workspace.";
+                  const keywords = (summit.metadata.keywords ?? []).slice(0, 3);
+
+                  return (
+                    <article key={summit.id} className={styles.summitIndexCard}>
+                      <Link
+                        href={href}
+                        className={styles.summitIndexMedia}
+                        aria-label={`View details for ${summit.name}`}
+                      >
+                        <img
+                          src={imageUrl}
+                          alt={image?.alt || summit.name}
+                          width={image?.width || 1200}
+                          height={image?.height || 675}
+                          loading="lazy"
+                        />
+                        <span className={styles.summitIndexDate}>Published</span>
+                      </Link>
+
+                      <div className={styles.summitIndexBody}>
+                        <p className={styles.summitIndexKicker}>{href}</p>
+                        <h3>
+                          <Link href={href}>{summit.name}</Link>
+                        </h3>
+                        {summit.metadata.title &&
+                        summit.metadata.title !== summit.name ? (
+                          <p className={styles.summitIndexSubtitle}>
+                            {summit.metadata.title}
+                          </p>
+                        ) : null}
+                        <p className={styles.summitIndexBodyText}>
+                          {description}
+                        </p>
+
+                        {keywords.length > 0 ? (
+                          <ul className={styles.summitIndexTags}>
+                            {keywords.map((keyword) => (
+                              <li key={keyword}>{keyword}</li>
+                            ))}
+                          </ul>
+                        ) : null}
+
+                        <div className={styles.summitIndexFooter}>
+                          <Link href={href} className={styles.summitIndexLink}>
+                            View summit details{" "}
+                            <span aria-hidden="true">↗</span>
+                          </Link>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        ) : null}
 
         <section className={styles.cta}>
           <div className={styles.ctaInner}>

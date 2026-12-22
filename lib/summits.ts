@@ -1,0 +1,593 @@
+import { site } from "./site";
+import { injectSummitChrome } from "./summit-chrome";
+
+export const SUMMIT_STATUSES = [
+  "draft",
+  "pending",
+  "review",
+  "public",
+] as const;
+
+export type SummitStatus = (typeof SUMMIT_STATUSES)[number];
+
+export const SUMMIT_STATUS_LABELS: Record<SummitStatus, string> = {
+  draft: "Draft",
+  pending: "Pending",
+  review: "Review",
+  public: "Public",
+};
+
+export const RESERVED_SUMMIT_SLUGS = new Set([
+  "mbp-2026-bangkok",
+  "vibrant-gujarat-global-summit-2027",
+  "web-summit-qatar-2027",
+]);
+
+export type SummitImage =
+  | string
+  | {
+      url?: string;
+      width?: number;
+      height?: number;
+      alt?: string;
+      [key: string]: unknown;
+    };
+
+export type SummitMetadata = {
+  title?: string;
+  description?: string;
+  keywords?: string[];
+  alternates?: {
+    canonical?: string;
+    [key: string]: unknown;
+  };
+  openGraph?: {
+    type?: string;
+    siteName?: string;
+    title?: string;
+    description?: string;
+    url?: string;
+    locale?: string;
+    images?: SummitImage[];
+    [key: string]: unknown;
+  };
+  twitter?: {
+    card?: string;
+    title?: string;
+    description?: string;
+    site?: string;
+    creator?: string;
+    images?: string[];
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+};
+
+export type SummitRecord = {
+  id: string;
+  name: string;
+  slug: string;
+  status: SummitStatus;
+  metadata: SummitMetadata;
+  pageId: string;
+  pageName: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SummitPageOption = {
+  id: string;
+  name: string;
+  status: "draft" | "disabled" | "enabled";
+  updatedAt: string;
+};
+
+export type SummitInput = {
+  name: string;
+  slug: string;
+  status: SummitStatus;
+  pageId: string;
+  metadata: SummitMetadata;
+};
+
+export type SummitImageDetails = {
+  url: string;
+  width?: number;
+  height?: number;
+  alt?: string;
+};
+
+const TOP_LEVEL_METADATA_KEYS = new Set([
+  "title",
+  "description",
+  "keywords",
+  "alternates",
+  "openGraph",
+  "twitter",
+]);
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  return value as Record<string, unknown>;
+}
+
+function cleanString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed || undefined;
+}
+
+function cleanNumber(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+}
+
+function normalizeStringList(value: unknown): string[] | undefined {
+  const values = Array.isArray(value) ? value : [value];
+  const items = values
+    .map((item) => cleanString(item))
+    .filter((item): item is string => Boolean(item));
+  return items.length ? items : undefined;
+}
+
+function normalizeImages(value: unknown): SummitImage[] | undefined {
+  const values = Array.isArray(value) ? value : value == null ? [] : [value];
+  const images = values.flatMap((item): SummitImage[] => {
+    const url = cleanString(item);
+    if (url) return [url];
+
+    const record = asRecord(item);
+    if (!record) return [];
+
+    const image: Record<string, unknown> = { ...record };
+    const imageUrl = cleanString(record.url);
+    const width = cleanNumber(record.width);
+    const height = cleanNumber(record.height);
+    const alt = cleanString(record.alt);
+
+    if (imageUrl) image.url = imageUrl;
+    else delete image.url;
+    if (width !== undefined) image.width = width;
+    else delete image.width;
+    if (height !== undefined) image.height = height;
+    else delete image.height;
+    if (alt) image.alt = alt;
+    else delete image.alt;
+
+    return [image as SummitImage];
+  });
+
+  return images.length ? images : undefined;
+}
+
+function normalizeImageUrls(value: unknown): string[] | undefined {
+  const values = Array.isArray(value) ? value : value == null ? [] : [value];
+  const urls = values.flatMap((item): string[] => {
+    const url = cleanString(item);
+    if (url) return [url];
+    const record = asRecord(item);
+    const recordUrl = cleanString(record?.url);
+    return recordUrl ? [recordUrl] : [];
+  });
+  return urls.length ? urls : undefined;
+}
+
+function normalizeAlternates(
+  value: unknown
+): SummitMetadata["alternates"] | undefined {
+  const record = asRecord(value);
+  if (!record) return undefined;
+
+  const alternates: Record<string, unknown> = { ...record };
+  const canonical = cleanString(record.canonical);
+  if (canonical) alternates.canonical = canonical;
+  else delete alternates.canonical;
+
+  return alternates as SummitMetadata["alternates"];
+}
+
+function normalizeOpenGraph(
+  value: unknown
+): SummitMetadata["openGraph"] | undefined {
+  const record = asRecord(value);
+  if (!record) return undefined;
+
+  const openGraph: Record<string, unknown> = { ...record };
+  for (const key of [
+    "type",
+    "siteName",
+    "title",
+    "description",
+    "url",
+    "locale",
+  ] as const) {
+    const cleaned = cleanString(record[key]);
+    if (cleaned) openGraph[key] = cleaned;
+    else delete openGraph[key];
+  }
+
+  const images = normalizeImages(record.images);
+  if (images) openGraph.images = images;
+  else delete openGraph.images;
+
+  return openGraph as SummitMetadata["openGraph"];
+}
+
+function normalizeTwitter(
+  value: unknown
+): SummitMetadata["twitter"] | undefined {
+  const record = asRecord(value);
+  if (!record) return undefined;
+
+  const twitter: Record<string, unknown> = { ...record };
+  for (const key of [
+    "card",
+    "title",
+    "description",
+    "site",
+    "creator",
+  ] as const) {
+    const cleaned = cleanString(record[key]);
+    if (cleaned) twitter[key] = cleaned;
+    else delete twitter[key];
+  }
+
+  const images = normalizeImageUrls(record.images);
+  if (images) twitter.images = images;
+  else delete twitter.images;
+
+  return twitter as SummitMetadata["twitter"];
+}
+
+export function normalizeSummitMetadata(value: unknown): SummitMetadata {
+  const record = asRecord(value);
+  if (!record) return {};
+
+  const metadata: SummitMetadata = {};
+  for (const [key, rawValue] of Object.entries(record)) {
+    if (TOP_LEVEL_METADATA_KEYS.has(key)) continue;
+    metadata[key] = rawValue;
+  }
+
+  const title = cleanString(record.title);
+  const description = cleanString(record.description);
+  const keywords = normalizeStringList(record.keywords);
+  const alternates = normalizeAlternates(record.alternates);
+  const openGraph = normalizeOpenGraph(record.openGraph);
+  const twitter = normalizeTwitter(record.twitter);
+
+  if (title) metadata.title = title;
+  if (description) metadata.description = description;
+  if (keywords) metadata.keywords = keywords;
+  if (alternates) metadata.alternates = alternates;
+  if (openGraph) metadata.openGraph = openGraph;
+  if (twitter) metadata.twitter = twitter;
+
+  return metadata;
+}
+
+export function slugifySummitName(value: string): string {
+  const slug = value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 191)
+    .replace(/-+$/g, "");
+
+  return slug || "summit";
+}
+
+export function isValidSummitSlug(value: string): boolean {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length <= 191;
+}
+
+export function summitPath(slug: string): string {
+  return `/summits/${slug}`;
+}
+
+export function getFirstSummitImage(
+  metadata: SummitMetadata
+): SummitImageDetails | null {
+  const openGraphImages = metadata.openGraph?.images;
+  const firstOpenGraphImage = Array.isArray(openGraphImages)
+    ? openGraphImages[0]
+    : undefined;
+  const openGraphUrl = cleanString(firstOpenGraphImage);
+  if (openGraphUrl) return { url: openGraphUrl };
+
+  const openGraphRecord = asRecord(firstOpenGraphImage);
+  const openGraphRecordUrl = cleanString(openGraphRecord?.url);
+  if (openGraphRecordUrl) {
+    return {
+      url: openGraphRecordUrl,
+      width: cleanNumber(openGraphRecord?.width),
+      height: cleanNumber(openGraphRecord?.height),
+      alt: cleanString(openGraphRecord?.alt),
+    };
+  }
+
+  const twitterUrl = metadata.twitter?.images?.[0];
+  const cleanedTwitterUrl = cleanString(twitterUrl);
+  return cleanedTwitterUrl ? { url: cleanedTwitterUrl } : null;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    switch (character) {
+      case "&":
+        return "&amp;";
+      case "<":
+        return "&lt;";
+      case ">":
+        return "&gt;";
+      case '"':
+        return "&quot;";
+      default:
+        return "&#39;";
+    }
+  });
+}
+
+function absoluteUrl(value: string): string {
+  try {
+    return new URL(value, site.url).toString();
+  } catch {
+    return value;
+  }
+}
+
+function stripManagedHeadTags(head: string): string {
+  return head
+    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "")
+    .replace(
+      /<link\b[^>]*\brel\s*=\s*(?:"canonical"|'canonical'|canonical)[^>]*\/?>/gi,
+      ""
+    )
+    .replace(
+      /<meta\b[^>]*\b(?:name|property)\s*=\s*(?:"(?:description|keywords|og:[^"]+|twitter:[^"]+)"|'(?:description|keywords|og:[^']+|twitter:[^']+)')[^>]*\/?>/gi,
+      ""
+    );
+}
+
+function renderMetadataTags(
+  metadata: SummitMetadata,
+  fallback: { name: string; slug: string }
+): string {
+  const title = cleanString(metadata.title) || fallback.name;
+  const description = cleanString(metadata.description);
+  const keywords = metadata.keywords?.filter(Boolean).join(", ");
+  const canonical = absoluteUrl(
+    cleanString(metadata.alternates?.canonical) || summitPath(fallback.slug)
+  );
+
+  const openGraph = metadata.openGraph ?? {};
+  const openGraphTitle = cleanString(openGraph.title) || title;
+  const openGraphDescription =
+    cleanString(openGraph.description) || description;
+  const openGraphUrl = absoluteUrl(
+    cleanString(openGraph.url) || canonical
+  );
+  const openGraphSiteName = cleanString(openGraph.siteName) || site.name;
+  const openGraphLocale = cleanString(openGraph.locale) || site.locale;
+  const openGraphType = cleanString(openGraph.type) || "website";
+  const openGraphImage = getFirstSummitImage(metadata);
+
+  const twitter = metadata.twitter ?? {};
+  const twitterTitle = cleanString(twitter.title) || openGraphTitle;
+  const twitterDescription =
+    cleanString(twitter.description) || openGraphDescription;
+  const twitterSite = cleanString(twitter.site) || site.twitterHandle;
+  const twitterCreator =
+    cleanString(twitter.creator) || site.twitterHandle;
+  const twitterCard =
+    cleanString(twitter.card) ||
+    (openGraphImage ? "summary_large_image" : "summary");
+  const twitterImage =
+    cleanString(twitter.images?.[0]) || openGraphImage?.url;
+
+  const tags = [
+    `<title>${escapeHtml(title)}</title>`,
+    `<meta name="robots" content="index, follow" />`,
+  ];
+
+  if (description) {
+    tags.push(
+      `<meta name="description" content="${escapeHtml(description)}" />`
+    );
+  }
+  if (keywords) {
+    tags.push(
+      `<meta name="keywords" content="${escapeHtml(keywords)}" />`
+    );
+  }
+
+  tags.push(`<link rel="canonical" href="${escapeHtml(canonical)}" />`);
+  tags.push(
+    `<meta property="og:type" content="${escapeHtml(openGraphType)}" />`
+  );
+  tags.push(
+    `<meta property="og:site_name" content="${escapeHtml(openGraphSiteName)}" />`
+  );
+  tags.push(
+    `<meta property="og:title" content="${escapeHtml(openGraphTitle)}" />`
+  );
+  if (openGraphDescription) {
+    tags.push(
+      `<meta property="og:description" content="${escapeHtml(openGraphDescription)}" />`
+    );
+  }
+  tags.push(
+    `<meta property="og:url" content="${escapeHtml(openGraphUrl)}" />`
+  );
+  tags.push(
+    `<meta property="og:locale" content="${escapeHtml(openGraphLocale)}" />`
+  );
+
+  if (openGraphImage) {
+    tags.push(
+      `<meta property="og:image" content="${escapeHtml(absoluteUrl(openGraphImage.url))}" />`
+    );
+    if (openGraphImage.width !== undefined) {
+      tags.push(
+        `<meta property="og:image:width" content="${escapeHtml(String(openGraphImage.width))}" />`
+      );
+    }
+    if (openGraphImage.height !== undefined) {
+      tags.push(
+        `<meta property="og:image:height" content="${escapeHtml(String(openGraphImage.height))}" />`
+      );
+    }
+    if (openGraphImage.alt) {
+      tags.push(
+        `<meta property="og:image:alt" content="${escapeHtml(openGraphImage.alt)}" />`
+      );
+    }
+  }
+
+  tags.push(
+    `<meta name="twitter:card" content="${escapeHtml(twitterCard)}" />`
+  );
+  tags.push(
+    `<meta name="twitter:title" content="${escapeHtml(twitterTitle)}" />`
+  );
+  if (twitterDescription) {
+    tags.push(
+      `<meta name="twitter:description" content="${escapeHtml(twitterDescription)}" />`
+    );
+  }
+  tags.push(
+    `<meta name="twitter:site" content="${escapeHtml(twitterSite)}" />`
+  );
+  tags.push(
+    `<meta name="twitter:creator" content="${escapeHtml(twitterCreator)}" />`
+  );
+  if (twitterImage) {
+    tags.push(
+      `<meta name="twitter:image" content="${escapeHtml(absoluteUrl(twitterImage))}" />`
+    );
+  }
+
+  return tags.join("\n    ");
+}
+
+function buildSummitDocument(
+  pageHtml: string,
+  metadataInput: unknown,
+  fallback: { name: string; slug: string }
+): string {
+  const metadata = normalizeSummitMetadata(metadataInput);
+  const metadataTags = renderMetadataTags(metadata, fallback);
+  const html = pageHtml.trim();
+
+  if (!html) {
+    return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    ${metadataTags}
+  </head>
+  <body>
+    <p>This summit page is empty.</p>
+  </body>
+</html>`;
+  }
+
+  const hasHtmlElement = /<html[\s>]/i.test(html);
+  const headBlock = /(<head\b[^>]*>)([\s\S]*?)(<\/head>)/i;
+  const openHead = /<head\b[^>]*>/i;
+  const openBody = /<body\b[^>]*>/i;
+
+  if (headBlock.test(html)) {
+    const withMetadata = html.replace(
+      headBlock,
+      (_match, open: string, head: string, close: string) =>
+        `${open}\n    ${metadataTags}${stripManagedHeadTags(head)}\n  ${close}`
+    );
+
+    if (!hasHtmlElement && openBody.test(withMetadata)) {
+      return `<!doctype html>
+<html lang="en">
+${withMetadata.replace(/^\s*<!doctype[^>]*>\s*/i, "")}
+</html>`;
+    }
+
+    return withMetadata;
+  }
+
+  if (openHead.test(html)) {
+    return html.replace(
+      openHead,
+      (match) => `${match}\n    ${metadataTags}`
+    );
+  }
+
+  if (hasHtmlElement) {
+    if (openBody.test(html)) {
+      return html.replace(
+        openBody,
+        (match) =>
+          `<head>\n    ${metadataTags}\n  </head>\n  ${match}`
+      );
+    }
+
+    if (/<\/html>/i.test(html)) {
+      return html.replace(
+        /<\/html>/i,
+        `  <head>\n    ${metadataTags}\n  </head>\n</html>`
+      );
+    }
+
+    return `${html}\n  <head>\n    ${metadataTags}\n  </head>`;
+  }
+
+  if (openBody.test(html)) {
+    const bodyMatch = openBody.exec(html);
+    const beforeBody = bodyMatch
+      ? html
+          .slice(0, bodyMatch.index)
+          .replace(/^\s*<!doctype[^>]*>\s*/i, "")
+          .trim()
+      : "";
+    const bodyAndAfter = bodyMatch ? html.slice(bodyMatch.index) : html;
+
+    return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    ${metadataTags}${beforeBody ? `\n    ${beforeBody}` : ""}
+  </head>
+  ${bodyAndAfter}
+</html>`;
+  }
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    ${metadataTags}
+  </head>
+  <body>
+    ${html}
+  </body>
+</html>`;
+}
+
+export function buildSummitHtml(
+  pageHtml: string,
+  metadataInput: unknown,
+  fallback: { name: string; slug: string }
+): string {
+  return injectSummitChrome(
+    buildSummitDocument(pageHtml, metadataInput, fallback)
+  );
+}

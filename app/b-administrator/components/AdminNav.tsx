@@ -1,0 +1,105 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import styles from "../admin.module.css";
+import {
+  ArrowUpRightIcon,
+  BuilderIcon,
+  CalendarIcon,
+  GridIcon,
+  TableIcon,
+} from "./AdminIcons";
+
+const workspaceLinks = [
+  {
+    href: "/b-administrator",
+    label: "Overview",
+    icon: GridIcon,
+    exact: true,
+  },
+  {
+    href: "/b-administrator/summits",
+    label: "Summits",
+    icon: CalendarIcon,
+    exact: false,
+  },
+  {
+    href: "/b-administrator/template-builder",
+    label: "Page builder",
+    icon: BuilderIcon,
+    exact: false,
+  },
+  {
+    href: "/b-administrator/pages",
+    label: "Pages table",
+    icon: TableIcon,
+    exact: false,
+  },
+];
+
+const siteLinks = [
+  {
+    href: "/summits",
+    label: "Summit index",
+    icon: CalendarIcon,
+  },
+  {
+    href: "/",
+    label: "View live site",
+    icon: ArrowUpRightIcon,
+  },
+];
+
+export default function AdminNav({
+  variant = "sidebar",
+}: {
+  variant?: "sidebar" | "mobile";
+}) {
+  const pathname = usePathname();
+  const navClass = variant === "mobile" ? styles.mobileNav : styles.nav;
+
+  return (
+    <nav className={navClass} aria-label="B-Administrator">
+      {workspaceLinks.map((item) => {
+        const active = item.exact
+          ? pathname === item.href
+          : pathname.startsWith(item.href);
+        const Icon = item.icon;
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`${styles.navLink} ${active ? styles.navLinkActive : ""}`}
+            aria-current={active ? "page" : undefined}
+          >
+            <Icon />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+
+      {variant === "sidebar" ? (
+        <p className={styles.navLabel}>Public site</p>
+      ) : null}
+
+      {siteLinks.map((item) => {
+        const Icon = item.icon;
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            target="_blank"
+            rel="noreferrer"
+            className={`${styles.navLink} ${styles.navLinkMuted}`}
+          >
+            <Icon />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

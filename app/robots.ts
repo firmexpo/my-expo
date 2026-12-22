@@ -24,8 +24,12 @@ const aiAgents = [
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: "*", allow: "/" },
-      ...aiAgents.map((userAgent) => ({ userAgent, allow: "/" })),
+      { userAgent: "*", allow: "/", disallow: "/b-administrator" },
+      ...aiAgents.map((userAgent) => ({
+        userAgent,
+        allow: "/",
+        disallow: "/b-administrator",
+      })),
     ],
     sitemap: `${site.url}/sitemap.xml`,
     host: site.url,

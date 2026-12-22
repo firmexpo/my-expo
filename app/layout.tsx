@@ -6,7 +6,6 @@ import "@fontsource/laila/700.css";
 import "@fontsource/inter/400.css";
 import "./globals.css";
 import { site } from "@/lib/site";
-import Script from "next/script";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -310,7 +309,7 @@ export default function RootLayout({
   return (
     <html lang={site.language}>
       <body>
-        {/* Google tag (gtag.js)  */}
+        {/* Google tag (gtag.js)  
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-N8TZP040KX"></script>
         <Script  id="google-analytics" strategy="afterInteractive">
           {`
@@ -320,7 +319,7 @@ export default function RootLayout({
 
             gtag('config', 'G-N8TZP040KX');
           `}
-        </Script>
+        </Script>*/}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

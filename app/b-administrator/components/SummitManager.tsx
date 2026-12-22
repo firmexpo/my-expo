@@ -1,0 +1,351 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import styles from "../admin.module.css";
+import SummitEditor from "./SummitEditor";
+import {
+  ArrowUpRightIcon,
+  BuilderIcon,
+  CalendarIcon,
+  PlusIcon,
+  TrashIcon,
+} from "./AdminIcons";
+import { deleteSummit, fetchSummits } from "../lib/summit-api";
+import {
+  SUMMIT_STATUS_LABELS,
+  summitPath,
+  type SummitRecord,
+  type SummitStatus,
+} from "@/lib/summits";
+
+function messageFromError(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : "Something went wrong. Please try again.";
+}
+
+function formatUpdated(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unknown";
+
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function summitStatusClass(status: SummitStatus): string {
+  if (status === "public") return styles.summitStatusPublic;
+  if (status === "pending") return styles.summitStatusPending;
+  if (status === "review") return styles.summitStatusReview;
+  return styles.summitStatusDraft;
+}
+
+export default function SummitManager() {
+  const [summits, setSummits] = useState<SummitRecord[]>([]);
+  const [ready, setReady] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editor, setEditor] = useState<SummitRecord | "new" | null>(null);
+
+  const loadSummits = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const data = await fetchSummits();
+      setSummits(data.items);
+    } catch (caught) {
+      setError(messageFromError(caught));
+    } finally {
+      setReady(true);
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSummits();
+  }, [loadSummits]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 3400);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  async function handleDelete(record: SummitRecord) {
+    if (
+      !window.confirm(
+        `Delete “${record.name}”? Its public summit URL will stop working.`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingId(record.id);
+    setActionError("");
+    setNotice("");
+
+    try {
+      await deleteSummit(record.id);
+      setSummits((current) =>
+        current.filter((item) => item.id !== record.id)
+      );
+      setNotice(`${record.name} was deleted.`);
+    } catch (caught) {
+      setActionError(messageFromError(caught));
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  function handleSaved(saved: SummitRecord, created: boolean) {
+    setSummits((current) =>
+      created
+        ? [saved, ...current]
+        : current.map((item) => (item.id === saved.id ? saved : item))
+    );
+    setEditor(null);
+    setActionError("");
+    setNotice(
+      created
+        ? `${saved.name} was created.`
+        : `${saved.name} was updated.`
+    );
+  }
+
+  if (editor) {
+    return (
+      <SummitEditor
+        key={editor === "new" ? "new" : editor.id}
+        summit={editor === "new" ? null : editor}
+        onCancel={() => setEditor(null)}
+        onSaved={handleSaved}
+      />
+    );
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.pageHeader}>
+        <div className={styles.headerCopy}>
+          <p className={styles.eyebrow}>Summit publishing</p>
+          <h1 className={styles.pageTitle}>Summits</h1>
+          <p className={styles.pageLead}>
+            Create a summit from any saved HTML page, give it a URL and
+            metadata, preview the selected page, and move it through draft,
+            pending, review, and public.
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          <Link
+            href="/summits"
+            target="_blank"
+            className={styles.buttonSecondary}
+          >
+            <CalendarIcon />
+            Summit index
+          </Link>
+          <button
+            type="button"
+            className={styles.buttonPrimary}
+            onClick={() => setEditor("new")}
+          >
+            <PlusIcon />
+            New summit
+          </button>
+        </div>
+      </header>
+
+      <section className={styles.panel} aria-labelledby="summits-table-title">
+        <div className={styles.pbPanelHead}>
+          <div>
+            <h2 id="summits-table-title" className={styles.pbPanelTitle}>
+              Saved summits
+            </h2>
+            <p className={styles.pbPanelCopy}>
+              Each summit uses a saved HTML page as its public page. Public
+              summits are served at <code>/summits/[slug]</code> with the
+              metadata attached.
+            </p>
+          </div>
+          <span className={styles.panelMeta}>
+            {ready ? `${summits.length} ${summits.length === 1 ? "summit" : "summits"}` : "Loading"}
+          </span>
+        </div>
+
+        {actionError ? (
+          <p className={styles.pbNoticeError} role="alert">
+            {actionError}
+          </p>
+        ) : null}
+        {notice ? (
+          <p className={styles.pbNotice} role="status">
+            {notice}
+          </p>
+        ) : null}
+
+        {!ready ? (
+          <p className={styles.pbLoading} role="status">
+            Loading summits…
+          </p>
+        ) : error ? (
+          <div className={`${styles.workspaceError} ${styles.pbError}`} role="alert">
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={() => void loadSummits()}
+              disabled={loading}
+            >
+              Try again
+            </button>
+          </div>
+        ) : summits.length ? (
+          <div className={styles.pbTableWrap}>
+            <table className={`${styles.pbTable} ${styles.summitTable}`}>
+              <thead>
+                <tr>
+                  <th scope="col">Summit</th>
+                  <th scope="col">URL</th>
+                  <th scope="col">Builder page</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Updated</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summits.map((record) => {
+                  const busy = deletingId === record.id;
+
+                  return (
+                    <tr key={record.id} aria-busy={busy}>
+                      <td>
+                        <button
+                          type="button"
+                          className={styles.summitNameButton}
+                          onClick={() => setEditor(record)}
+                        >
+                          <strong>{record.name}</strong>
+                          <span>
+                            {record.metadata.title || "No meta title"}
+                          </span>
+                        </button>
+                      </td>
+                      <td>
+                        <code className={styles.pbRoute} title={summitPath(record.slug)}>
+                          {summitPath(record.slug)}
+                        </code>
+                      </td>
+                      <td>
+                        <span className={styles.summitPageName}>
+                          {record.pageName}
+                        </span>
+                      </td>
+                      <td>
+                        <span
+                          className={`${styles.pbStatus} ${summitStatusClass(record.status)}`}
+                        >
+                          {SUMMIT_STATUS_LABELS[record.status]}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={styles.pbUpdated}>
+                          {formatUpdated(record.updatedAt)}
+                        </span>
+                      </td>
+                      <td>
+                        <div className={styles.pbActions}>
+                          <button
+                            type="button"
+                            className={`${styles.pbAction} ${styles.pbPreviewAction}`}
+                            onClick={() => setEditor(record)}
+                            aria-label={`Edit ${record.name}`}
+                            title="Edit summit"
+                          >
+                            <BuilderIcon />
+                            Edit
+                          </button>
+                          {record.status === "public" ? (
+                            <Link
+                              href={summitPath(record.slug)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={styles.pbAction}
+                              aria-label={`View public page for ${record.name}`}
+                              title="Open public page"
+                            >
+                              <ArrowUpRightIcon />
+                              View
+                            </Link>
+                          ) : (
+                            <span
+                              className={`${styles.pbAction} ${styles.summitOffline}`}
+                              title="Only public summits have a live page"
+                            >
+                              Not public
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            className={`${styles.pbAction} ${styles.summitDeleteAction}`}
+                            onClick={() => void handleDelete(record)}
+                            disabled={busy}
+                            aria-label={`Delete ${record.name}`}
+                            title="Delete summit"
+                          >
+                            <TrashIcon />
+                            {busy ? "Deleting…" : "Delete"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className={`${styles.emptyTemplates} ${styles.pbEmpty}`}>
+            <span aria-hidden="true">
+              <CalendarIcon />
+            </span>
+            <strong>No summits yet</strong>
+            <p>
+              Select a saved HTML page, name the summit, paste its metadata,
+              and publish it when it is ready.
+            </p>
+            <button
+              type="button"
+              className={styles.buttonPrimary}
+              onClick={() => setEditor("new")}
+            >
+              <PlusIcon />
+              New summit
+            </button>
+            <Link
+              href="/b-administrator/template-builder"
+              className={styles.buttonSecondary}
+            >
+              <BuilderIcon />
+              Open builder
+            </Link>
+          </div>
+        )}
+      </section>
+
+      <footer className={styles.adminFooter}>
+        <span>
+          <strong>B-Administrator</strong> · FirmExpo internal workspace
+        </span>
+        <span>Summit pages · Live public routes</span>
+      </footer>
+    </div>
+  );
+}
