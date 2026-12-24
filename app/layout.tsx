@@ -309,17 +309,6 @@ export default function RootLayout({
   return (
     <html lang={site.language}>
       <body>
-        {/* Google tag (gtag.js)  
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-N8TZP040KX"></script>
-        <Script  id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-
-            gtag('config', 'G-N8TZP040KX');
-          `}
-        </Script>*/}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

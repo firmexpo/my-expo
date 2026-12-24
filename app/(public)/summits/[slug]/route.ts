@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicSummitPage } from "@/app/lib/summit-service";
+import { injectGoogleTagManagerHtml } from "@/lib/google-tag-manager";
 import { buildSummitHtml, isValidSummitSlug } from "@/lib/summits";
 
 export const runtime = "nodejs";
@@ -22,10 +23,12 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       return new NextResponse("Not found", { status: 404 });
     }
 
-    const html = buildSummitHtml(summit.pageHtml, summit.metadata, {
-      name: summit.name,
-      slug: summit.slug,
-    });
+    const html = injectGoogleTagManagerHtml(
+      buildSummitHtml(summit.pageHtml, summit.metadata, {
+        name: summit.name,
+        slug: summit.slug,
+      })
+    );
 
     return new NextResponse(html, {
       headers: {
