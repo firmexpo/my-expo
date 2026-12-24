@@ -5,6 +5,7 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import { getAdminSession } from "@/app/lib/auth";
 import { getSafeAdminNextPath } from "@/app/lib/auth-config";
+import CodeBoosterCredit from "@/components/CodeBoosterCredit";
 import LoginForm from "./LoginForm";
 import styles from "./login.module.css";
 
@@ -87,9 +88,10 @@ export default async function LoginPage({
         </div>
       </section>
 
-      <p className={styles.pageFooter}>
-        © {new Date().getFullYear()} FirmExpo · Secure administrator portal
-      </p>
+      <div className={styles.pageFooter}>
+        <span>© {new Date().getFullYear()} FirmExpo · Secure administrator portal</span>
+        <CodeBoosterCredit tone="light" compact />
+      </div>
     </main>
   );
 }

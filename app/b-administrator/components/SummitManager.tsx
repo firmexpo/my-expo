@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import CodeBoosterCredit from "@/components/CodeBoosterCredit";
 import styles from "../admin.module.css";
 import SummitEditor from "./SummitEditor";
 import {
@@ -345,6 +346,7 @@ export default function SummitManager() {
           <strong>B-Administrator</strong> · FirmExpo internal workspace
         </span>
         <span>Summit pages · Live public routes</span>
+        <CodeBoosterCredit tone="light" compact />
       </footer>
     </div>
   );

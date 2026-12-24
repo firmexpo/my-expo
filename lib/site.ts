@@ -19,3 +19,11 @@ export const site = {
   themeColor: "#ec740a",
   backgroundColor: "#ffffff",
 } as const;
+
+export const marketingPartner = {
+  name: "CodeBooster Technologies",
+  url: "https://codebooster.in/",
+  logo: "/images/codebooster-logo.png",
+  logoWidth: 301,
+  logoHeight: 76,
+} as const;

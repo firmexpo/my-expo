@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import CodeBoosterCredit from "@/components/CodeBoosterCredit";
 import { demoCompanies } from "@/app/lib/demoCompanies";
 import styles from "./demo-directory.module.css";
 
@@ -302,7 +303,10 @@ export default function DemoDirectoryPage() {
           FirmExpo<span>®</span>
         </Link>
         <p>Your business on display.</p>
-        <span>EXHIBITION DIRECTORY / DEMO</span>
+        <div className={styles.footerMeta}>
+          <span>EXHIBITION DIRECTORY / DEMO</span>
+          <CodeBoosterCredit />
+        </div>
       </footer>
     </main>
   );

@@ -443,6 +443,11 @@
 .pageFooter {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
   margin: 24px 0 0;
   color: var(--l-faint);
   font-size: 10px;

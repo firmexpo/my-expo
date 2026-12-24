@@ -8,6 +8,7 @@ import WhoCollage, { WhoCollageSize } from "@/components/generated/WhoCollage";
 import DytCollage, { DytCollageSize } from "@/components/generated/DytCollage";
 import WhyCollage, { WhyCollageSize } from "@/components/generated/WhyCollage";
 import ExhibitorsCollage, { ExhibitorsCollageSize } from "@/components/generated/ExhibitorsCollage";
+import CodeBoosterCredit from "@/components/CodeBoosterCredit";
 import { site } from "@/lib/site";
 
 /* shared type scale (design: Laila, 8% tracking, 1.55 leading) */
@@ -205,6 +206,7 @@ export function MobileFooter() {
           <p className="text-center text-[13px] leading-relaxed tracking-[0.08em] text-white/70 sm:text-[14px]">
             © 2026 FirmExpo. All rights reserved.
           </p>
+          <CodeBoosterCredit />
         </div>
       </div>
     </footer>

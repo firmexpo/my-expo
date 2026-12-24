@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CodeBoosterCredit from "@/components/CodeBoosterCredit";
 import styles from "./exhibition.module.css";
 
 export default function ExhibitionFooter({
@@ -38,6 +39,7 @@ export default function ExhibitionFooter({
       <div className={styles.footerBase}>
         <span>© 2026 FirmExpo. All rights reserved.</span>
         <span>{name} is a fictional company, shown for demonstration.</span>
+        <CodeBoosterCredit />
       </div>
     </footer>
   );

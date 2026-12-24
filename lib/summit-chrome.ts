@@ -1,4 +1,4 @@
-import { site } from "./site";
+import { marketingPartner, site } from "./site";
 
 const SUMMIT_CHROME_STYLE = `
 @font-face {
@@ -341,7 +341,6 @@ body > footer {
   margin: 0;
   padding: 0;
   border: 0;
-  border-top: 9px solid #ec740a;
   background: #17222e;
   color: #ffffff;
 }
@@ -363,7 +362,7 @@ body > footer {
 #firmexpo-summit-footer .fx-mobile-logo {
   display: block;
   width: 220px;
-  max-width: 100%;
+  max-width: none;
   height: auto;
   margin: 0;
   padding: 0;
@@ -375,7 +374,6 @@ body > footer {
   display: flex;
   align-items: center;
   gap: 12px;
-  width: fit-content;
   margin: 0;
   padding: 0;
   border: 0;
@@ -413,12 +411,12 @@ body > footer {
   list-style: none;
 }
 #firmexpo-summit-footer .fx-mobile-socials a {
-  display: block;
+  display: inline;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
-  line-height: 0;
+  line-height: inherit;
   text-decoration: none;
 }
 #firmexpo-summit-footer .fx-mobile-socials img {
@@ -434,7 +432,7 @@ body > footer {
   display: block;
   align-self: center;
   width: 100%;
-  max-width: 360px;
+  max-width: none;
   height: auto;
   margin: 0;
   padding: 0;
@@ -491,6 +489,74 @@ body > footer {
   line-height: 1.625;
   text-align: center;
 }
+#firmexpo-summit-footer .fx-credit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: "Laila", ui-serif, Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-align: left;
+  text-decoration: none;
+  text-transform: none;
+  transition: opacity 0.2s ease;
+}
+#firmexpo-summit-footer .fx-credit:hover {
+  opacity: 0.88;
+}
+#firmexpo-summit-footer .fx-credit-label {
+  display: block;
+  white-space: nowrap;
+}
+#firmexpo-summit-footer .fx-credit-plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 24px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: none;
+  line-height: 0;
+}
+#firmexpo-summit-footer .fx-credit-logo {
+  display: block;
+  width: auto;
+  height: 24px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#firmexpo-summit-footer .fx-footer-artboard .fx-credit {
+  gap: calc(100cqw * 10 / 1520);
+  font-size: calc(100cqw * 12 / 1520);
+}
+#firmexpo-summit-footer .fx-footer-artboard .fx-credit-plate {
+  height: calc(100cqw * 24 / 1520);
+  padding: 0 calc(100cqw * 8 / 1520);
+  border-radius: calc(100cqw * 4 / 1520);
+}
+#firmexpo-summit-footer .fx-footer-artboard .fx-credit-logo {
+  width: auto;
+  height: calc(100cqw * 24 / 1520);
+}
 @media (min-width: 640px) {
   #firmexpo-summit-footer .fx-mobile-inner {
     padding-right: 32px;
@@ -507,14 +573,16 @@ body > footer {
   #firmexpo-summit-footer .fx-mobile-email {
     font-size: 22px;
   }
-  #firmexpo-summit-footer .fx-mobile-wordmark {
-    max-width: 492px;
-  }
   #firmexpo-summit-footer .fx-mobile-links {
     font-size: 15px;
   }
   #firmexpo-summit-footer .fx-mobile-copy {
     font-size: 14px;
+  }
+}
+@media (max-width: 1023.98px) {
+  #firmexpo-summit-footer {
+    border-top: 9px solid #ec740a;
   }
 }
 @media (min-width: 1024px) {
@@ -562,6 +630,13 @@ function buildSummitHeaderHtml(): string {
 </div>`;
 }
 
+function buildMarketingCreditHtml(): string {
+  return `<a href="${marketingPartner.url}" target="_blank" rel="noopener noreferrer" aria-label="Marketed by ${marketingPartner.name}" class="fx-credit">
+          <span class="fx-credit-label">Marketed by</span>
+          <span class="fx-credit-plate"><img src="${marketingPartner.logo}" alt="${marketingPartner.name}" width="${marketingPartner.logoWidth}" height="${marketingPartner.logoHeight}" class="fx-credit-logo" /></span>
+        </a>`;
+}
+
 function buildDesktopFooterHtml(): string {
   const socialLinks = socials
     .map(
@@ -590,6 +665,7 @@ function buildDesktopFooterHtml(): string {
         <img src="/svg/gen/n20757.svg" alt="Your business, on display" aria-hidden="true" draggable="false" class="fx-gen-wordmark" />
         <div class="fx-gen-bottom">
           <span>© 2026 FirmExpo. All rights reserved.</span>
+          ${buildMarketingCreditHtml()}
           <span class="fx-gen-bottom-links">
             <a href="/summits">Summits</a>
             <a href="/about">About</a>
@@ -635,6 +711,7 @@ function buildMobileFooterHtml(): string {
           <a href="mailto:${site.email}">Contact</a>
         </nav>
         <p class="fx-mobile-copy">© 2026 FirmExpo. All rights reserved.</p>
+        ${buildMarketingCreditHtml()}
       </div>
     </div>
   </div>`;

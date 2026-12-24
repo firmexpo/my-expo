@@ -1,4 +1,5 @@
 import Image from "next/image";
+import CodeBoosterCredit from "@/components/CodeBoosterCredit";
 import { site } from "@/lib/site";
 
 const socials = [
@@ -37,6 +38,9 @@ export default function Footer() {
         <p className="text-center text-[14px] tracking-[0.08em] text-white/70">
           © 2026 FirmExpo. All rights reserved.
         </p>
+        <div className="flex justify-center">
+          <CodeBoosterCredit />
+        </div>
       </div>
     </footer>
   );

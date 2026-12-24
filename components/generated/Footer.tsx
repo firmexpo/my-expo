@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { site } from "@/lib/site";
+import CodeBoosterCredit from "@/components/CodeBoosterCredit";
 
 export const FooterSize = { width: 1520, height: 344 } as const;
 
@@ -39,6 +40,7 @@ export default function Footer({ style }: { style?: CSSProperties }) {
     <img src="/svg/gen/n20757.svg" alt="Your business, on display" aria-hidden draggable={false} style={{ position: "absolute", left: 30, top: 166.86, width: 1460, height: 123.07 }} />
     <div style={{ position: "absolute", left: 30, top: 304, width: 1460, display: "flex", alignItems: "center", justifyContent: "space-between", color: "rgba(255,255,255,0.7)", fontFamily: "var(--font-laila)", fontSize: 16, letterSpacing: "0.08em", lineHeight: "24px" }}>
       <span>© 2026 FirmExpo. All rights reserved.</span>
+      <CodeBoosterCredit />
       <span style={{ display: "flex", gap: 24 }}>
         <Link href="/summits" style={{ color: "inherit", textDecoration: "none" }}>Summits</Link>
         <Link href="/about" style={{ color: "inherit", textDecoration: "none" }}>About</Link>

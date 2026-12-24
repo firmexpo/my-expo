@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import TemplateWorkspace from "./components/TemplateWorkspace";
+import CodeBoosterCredit from "@/components/CodeBoosterCredit";
 import styles from "./admin.module.css";
 import {
   ArrowRightIcon,
@@ -327,6 +328,7 @@ export default function AdministratorOverviewPage() {
           <strong>B-Administrator</strong> · FirmExpo internal workspace
         </span>
         <span>Database drafts · No publishing pipeline connected</span>
+        <CodeBoosterCredit tone="light" compact />
       </footer>
     </div>
   );
