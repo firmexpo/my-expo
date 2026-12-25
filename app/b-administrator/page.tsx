@@ -10,6 +10,7 @@ import {
   BuilderIcon,
   CalendarIcon,
   CodeIcon,
+  DealerIcon,
   PageIcon,
   PinIcon,
   PlusIcon,
@@ -91,6 +92,12 @@ const quickActions = [
     label: "Manage summits",
     note: "Link HTML pages, edit metadata, and publish summit URLs.",
     icon: CalendarIcon,
+  },
+  {
+    href: "/b-administrator/dealerships",
+    label: "Manage dealerships",
+    note: "Add industrial dealers, brands, and per-field public visibility.",
+    icon: DealerIcon,
   },
   {
     href: "/summits",

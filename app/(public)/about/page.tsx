@@ -103,6 +103,7 @@ export default function AboutPage() {
           <nav className={styles.nav} aria-label="Primary">
             <Link href="/">Home</Link>
             <Link href="/summits">Summits</Link>
+            <Link href="/dealerships">Dealerships</Link>
             {/* <Link href="/demo">Demo</Link> */}
             <Link href="/about" className={styles.active} aria-current="page">
               About
@@ -235,9 +236,6 @@ export default function AboutPage() {
             <div className={styles.perspectiveGrid}>
               {perspectives.map((perspective, index) => (
                 <article key={perspective.title} className={styles.perspectiveCard}>
-                  <span className={styles.perspectiveIndex}>
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
                   <h3>{perspective.title}</h3>
                   <p>{perspective.body}</p>
                 </article>

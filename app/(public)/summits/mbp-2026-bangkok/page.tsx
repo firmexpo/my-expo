@@ -149,7 +149,6 @@ export default function Mbp2026BangkokPage() {
               Summits
             </Link>
             <Link href="/about">About</Link>
-            <a href={`mailto:${site.email}`}>Contact</a>
           </nav>
         </header>
 

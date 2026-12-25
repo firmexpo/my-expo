@@ -227,7 +227,7 @@ export default function VibrantGujaratGlobalSummit2027Page() {
               Summits
             </Link>
             <Link href="/about">About</Link>
-            <a href={`mailto:${site.email}`}>Contact</a>
+    
           </nav>
         </header>
 

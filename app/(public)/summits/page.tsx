@@ -1,30 +1,37 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { getPublicSummits } from "@/app/lib/summit-service";
 import { getGlobalThumbnailUrl } from "@/app/lib/site-settings-service";
 import Stage from "@/components/Stage";
 import Footer, { FooterSize } from "@/components/generated/Footer";
 import { MobileFooter } from "@/components/responsive/MobileSections";
+import { detectCountryFromHeaders, resolveCountry } from "@/lib/countries";
 import { site } from "@/lib/site";
 import {
   getFirstSummitImage,
   summitPath,
   type SummitRecord,
 } from "@/lib/summits";
-import styles from "./summits.module.css";
+import SummitsExplorer, { type SummitIndexEvent } from "./SummitsExplorer";
+import styles from "./summits-index.module.css";
 
 export const dynamic = "force-dynamic";
 
-const upcomingSummits = [
+const upcomingSummits: SummitIndexEvent[] = [
   {
+    id: "mbp-2026-bangkok",
     href: "/summits/mbp-2026-bangkok",
     dateLabel: "21–22 Dec 2026",
     dateKicker: "21–22 December 2026 · Bangkok",
+    startDate: "2026-12-21",
     title: "MBP 2026 Bangkok",
     subtitle: "International Conference on Management & Business Practices",
     summary:
       "A two-day international conference for management and business-practice research, held in person at ibis Styles Bangkok Ratchada and organised by Eurasia Research / SSHRA.",
     location: "Bangkok, Thailand",
+    country: "Thailand",
+    countryCode: "TH",
     venue: "ibis Styles Bangkok Ratchada",
     image: "/svg/hero-4.svg",
     imageAlt: "Audience watching a live business summit",
@@ -33,14 +40,18 @@ const upcomingSummits = [
     tags: ["Management", "Enterprise operations", "Cross-border business"],
   },
   {
+    id: "vibrant-gujarat-global-summit-2027",
     href: "/summits/vibrant-gujarat-global-summit-2027",
     dateLabel: "10–12 Jan 2027",
     dateKicker: "10–12 January 2027 · Gandhinagar",
+    startDate: "2027-01-10",
     title: "Vibrant Gujarat Global Summit 2027",
     subtitle: "11th Global Summit · Viksit Gujarat – Shaping Global Future",
     summary:
       "The 11th Vibrant Gujarat Global Summit brings governments, investors, and industry to Mahatma Mandir, with FTA-focused sessions, future industries, MSMEs, and the Global Trade Show.",
     location: "Gandhinagar, Gujarat, India",
+    country: "India",
+    countryCode: "IN",
     venue: "Mahatma Mandir Convention and Exhibition Centre",
     image: "/images/summits/vggs-2027-video.jpg",
     imageAlt:
@@ -50,14 +61,18 @@ const upcomingSummits = [
     tags: ["Global alliances", "Future industries", "MSMEs & talent"],
   },
   {
+    id: "web-summit-qatar-2027",
     href: "/summits/web-summit-qatar-2027",
     dateLabel: "31 Jan–3 Feb 2027",
     dateKicker: "31 January–3 February 2027 · Doha",
+    startDate: "2027-01-31",
     title: "Web Summit Qatar 2027",
     subtitle: "4th edition · Doha Exhibition and Convention Center",
     summary:
       "The fourth edition of Web Summit Qatar brings 30,000+ attendees, 1,600 startups, and 150+ partners to DECC for four days of AI, venture, policy, media, and fintech conversations.",
     location: "Doha, Qatar",
+    country: "Qatar",
+    countryCode: "QA",
     venue: "Doha Exhibition and Convention Center (DECC)",
     image: "/images/summits/websummit-qatar-2027.jpg",
     imageAlt:
@@ -70,6 +85,89 @@ const upcomingSummits = [
 
 const indexDescription =
   "Index of upcoming business summits from FirmExpo: MBP 2026 Bangkok (21–22 Dec 2026), Vibrant Gujarat Global Summit 2027 (10–12 Jan 2027), and Web Summit Qatar 2027 (31 Jan–3 Feb 2027).";
+
+function formatSummitDate(value: string | undefined): string | null {
+  if (!value?.trim()) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value.trim();
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(parsed);
+}
+
+function formatSummitDateRange(
+  startDate: string | undefined,
+  endDate: string | undefined
+): string | null {
+  const start = formatSummitDate(startDate);
+  if (!start) return null;
+  const end = formatSummitDate(endDate);
+  if (!end || end === start) return start;
+  return `${start} – ${end}`;
+}
+
+function toPublishedSummitEvent(
+  summit: SummitRecord,
+  globalThumbnailUrl: string
+): SummitIndexEvent {
+  const href = summitPath(summit.slug);
+  const image = getFirstSummitImage(summit.metadata, globalThumbnailUrl);
+  const countryInfo =
+    resolveCountry(summit.metadata.country) ??
+    resolveCountry(summit.metadata.geo?.region);
+  const country = countryInfo?.name ?? summit.metadata.country?.trim();
+  const locationParts = [
+    summit.metadata.geo?.placename?.trim(),
+    country?.trim(),
+  ].filter((part): part is string => Boolean(part));
+  const location =
+    locationParts
+      .filter(
+        (part, index) =>
+          locationParts.findIndex(
+            (other) => other.toLowerCase() === part.toLowerCase()
+          ) === index
+      )
+      .join(", ") || "Location to be announced";
+  const dateRange = formatSummitDateRange(
+    summit.metadata.startDate,
+    summit.metadata.endDate
+  );
+  const dateLabel = dateRange ?? "Published";
+  const dateKicker = dateRange
+    ? `${dateRange}${country ? ` · ${country}` : ""}`
+    : "Newly published from the workspace";
+  const description =
+    summit.metadata.description ||
+    "Open this summit for the full page published from the FirmExpo workspace.";
+  const keywords = (summit.metadata.keywords ?? []).slice(0, 3);
+
+  return {
+    id: `published-${summit.id}`,
+    href,
+    title: summit.name,
+    subtitle:
+      summit.metadata.title && summit.metadata.title !== summit.name
+        ? summit.metadata.title
+        : undefined,
+    summary: description,
+    dateLabel,
+    dateKicker,
+    startDate: summit.metadata.startDate,
+    location,
+    country,
+    countryCode: countryInfo?.code,
+    image: image?.url || "/svg/hero-4.svg",
+    imageAlt: image?.alt || summit.metadata.title || summit.name,
+    imageWidth: image?.width || 1200,
+    imageHeight: image?.height || 675,
+    tags: keywords,
+    publishedAt: summit.updatedAt,
+  };
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   let globalThumbnailUrl = "";
@@ -130,6 +228,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SummitsPage() {
   let publishedSummits: SummitRecord[] = [];
   let globalThumbnailUrl = "";
+  const detectedCountry = detectCountryFromHeaders(await headers());
 
   try {
     publishedSummits = await getPublicSummits();
@@ -142,6 +241,35 @@ export default async function SummitsPage() {
   } catch (error) {
     console.error("Failed to load global thumbnail:", error);
   }
+
+  const events: SummitIndexEvent[] = [
+    ...upcomingSummits,
+    ...publishedSummits.map((summit) =>
+      toPublishedSummitEvent(summit, globalThumbnailUrl)
+    ),
+  ];
+
+  const countryCount = new Set(
+    events
+      .map(
+        (event) =>
+          event.countryCode?.toUpperCase() ||
+          event.country?.trim().toLowerCase() ||
+          ""
+      )
+      .filter(Boolean)
+  ).size;
+
+  const nextSummit =
+    [...events]
+      .filter(
+        (event) =>
+          event.startDate && !Number.isNaN(Date.parse(event.startDate))
+      )
+      .sort(
+        (a, b) =>
+          Date.parse(a.startDate ?? "") - Date.parse(b.startDate ?? "")
+      )[0] ?? events[0];
 
   const listedSummits = [
     ...upcomingSummits.map((summit) => ({
@@ -195,264 +323,99 @@ export default async function SummitsPage() {
             <Link href="/summits" className={styles.active} aria-current="page">
               Summits
             </Link>
+            <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
-            <a href={`mailto:${site.email}`}>Contact</a>
           </nav>
         </header>
 
         <section className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>Business summits / Upcoming index</p>
-            <h1>
-              Business summits,
-              <br />
-              <span>in session.</span>
-            </h1>
-            <p className={styles.lead}>
-              The index of upcoming business summits and conventions FirmExpo is
-              following. Each listing previews what is coming up; open a summit
-              for the full guide, programme focus, venue, official links, and
-              key details.
-            </p>
-            <div className={styles.actions}>
-              <a href="#upcoming" className={styles.primaryButton}>
-                Browse upcoming summits <span aria-hidden="true">↓</span>
-              </a>
-              <a
-                href={`mailto:${site.communityEmail}`}
-                className={styles.secondaryButton}
-              >
-                List a summit
-              </a>
-            </div>
-
-            <dl className={styles.heroFacts}>
-              <div>
-                <dt>On the index</dt>
-                <dd>{upcomingSummits.length} upcoming summits</dd>
-              </div>
-              <div>
-                <dt>Next start</dt>
-                <dd>21 Dec 2026</dd>
-              </div>
-              <div>
-                <dt>Scope</dt>
-                <dd>Global</dd>
-              </div>
-            </dl>
-          </div>
-
-          <aside
-            className={styles.pass}
-            aria-label="Upcoming summits at a glance"
-          >
-            <div className={styles.passTop}>
-              <span>FirmExpo / Business summits</span>
-              <span>Index</span>
-            </div>
-            <div className={styles.passDate}>
-              <span className={styles.passDay}>03</span>
-              <span className={styles.passMonth}>Upcoming</span>
-            </div>
-            <h2>On the calendar</h2>
-            <p>
-              Business summits and conventions FirmExpo is following, sorted by
-              start date.
-            </p>
-            <div className={styles.passRule} />
-            <dl className={styles.passFacts}>
-              <div>
-                <dt>Next start</dt>
-                <dd>21 Dec 2026</dd>
-              </div>
-              <div>
-                <dt>Locations</dt>
-                <dd>Bangkok · Gandhinagar · Doha</dd>
-              </div>
-              <div>
-                <dt>Format</dt>
-                <dd>In person</dd>
-              </div>
-              <div>
-                <dt>Summits listed</dt>
-                <dd>03</dd>
-              </div>
-            </dl>
-            <p className={styles.passThemes}>
-              Management · Trade · Investment · Technology
-            </p>
-          </aside>
-        </section>
-
-        <section
-          id="upcoming"
-          className={`${styles.section} ${styles.focusSection}`}
-        >
-          <div className={styles.sectionInner}>
-            <div className={styles.focusHeader}>
-              <div>
-                <p className={styles.sectionKicker}>Upcoming summits</p>
-                <h2 className={styles.h2}>
-                  Three summits, <span>on the calendar.</span>
-                </h2>
-              </div>
-              <p className={styles.focusIntro}>
-                Sorted by start date. Each card opens the summit&apos;s detail
-                page with its programme focus, venue, organiser, and official
-                sources.
+          <div className={styles.heroInner}>
+            <div className={styles.heroCopy}>
+              <p className={styles.eyebrow}>
+                FirmExpo / Business summits index
               </p>
+              <h1>
+                Business summits,
+                <br />
+                <span>in session.</span>
+              </h1>
+              <p className={styles.lead}>
+                The index of upcoming and newly published business summits and
+                conventions FirmExpo is following. Search by city, venue, or
+                theme, filter by country, and open any listing for the full
+                guide and key details.
+              </p>
+              <div className={styles.actions}>
+                <a href="#upcoming" className={styles.primaryButton}>
+                  Browse the index <span aria-hidden="true">↓</span>
+                </a>
+                <a
+                  href={`mailto:${site.communityEmail}`}
+                  className={styles.secondaryButton}
+                >
+                  List a summit
+                </a>
+              </div>
             </div>
 
-            <div className={styles.summitIndexGrid}>
-              {upcomingSummits.map((summit) => (
-                <article key={summit.href} className={styles.summitIndexCard}>
-                  <Link
-                    href={summit.href}
-                    className={styles.summitIndexMedia}
-                    aria-label={`View details for ${summit.title}`}
-                  >
-                    <img
-                      src={summit.image}
-                      alt={summit.imageAlt}
-                      width={summit.imageWidth}
-                      height={summit.imageHeight}
-                    />
-                    <span className={styles.summitIndexDate}>
-                      {summit.dateLabel}
-                    </span>
-                  </Link>
+            <aside
+              className={styles.snapshot}
+              aria-label="Summit index at a glance"
+            >
+              <div className={styles.snapshotTop}>
+                <span>Index snapshot</span>
+                <span>{String(events.length).padStart(2, "0")} listed</span>
+              </div>
 
-                  <div className={styles.summitIndexBody}>
-                    <p className={styles.summitIndexKicker}>
-                      {summit.dateKicker}
-                    </p>
-                    <h3>
-                      <Link href={summit.href}>{summit.title}</Link>
-                    </h3>
-                    <p className={styles.summitIndexSubtitle}>
-                      {summit.subtitle}
-                    </p>
-                    <p className={styles.summitIndexBodyText}>
-                      {summit.summary}
-                    </p>
+              {nextSummit ? (
+                <div className={styles.snapshotNext}>
+                  <p className={styles.snapshotLabel}>
+                    Next on the calendar
+                  </p>
+                  <p className={styles.snapshotDate}>
+                    {nextSummit.dateLabel}
+                  </p>
+                  <h2>
+                    <Link href={nextSummit.href}>{nextSummit.title}</Link>
+                  </h2>
+                  <p className={styles.snapshotLocation}>
+                    {nextSummit.location}
+                  </p>
+                </div>
+              ) : null}
 
-                    <div className={styles.summitIndexMeta}>
-                      <span>{summit.location}</span>
-                      <span>{summit.venue}</span>
-                    </div>
+              <dl className={styles.snapshotFacts}>
+                <div>
+                  <dt>Upcoming</dt>
+                  <dd>{String(upcomingSummits.length).padStart(2, "0")}</dd>
+                </div>
+                <div>
+                  <dt>Published</dt>
+                  <dd>
+                    {String(publishedSummits.length).padStart(2, "0")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Countries</dt>
+                  <dd>{String(countryCount).padStart(2, "0")}</dd>
+                </div>
+                <div>
+                  <dt>Your location</dt>
+                  <dd>{detectedCountry?.name ?? "Global"}</dd>
+                </div>
+              </dl>
 
-                    <ul className={styles.summitIndexTags}>
-                      {summit.tags.map((tag) => (
-                        <li key={tag}>{tag}</li>
-                      ))}
-                    </ul>
-
-                    <div className={styles.summitIndexFooter}>
-                      <Link href={summit.href} className={styles.summitIndexLink}>
-                        View summit details <span aria-hidden="true">↗</span>
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+              <Link href="#upcoming" className={styles.snapshotLink}>
+                Browse the index <span aria-hidden="true">↓</span>
+              </Link>
+            </aside>
           </div>
         </section>
 
-        {publishedSummits.length > 0 ? (
-          <section
-            className={`${styles.section} ${styles.publishedSection}`}
-            aria-labelledby="published-summits-title"
-          >
-            <div className={styles.sectionInner}>
-              <div className={styles.focusHeader}>
-                <div>
-                  <p className={styles.sectionKicker}>
-                    Published from the workspace
-                  </p>
-                  <h2 id="published-summits-title" className={styles.h2}>
-                    {publishedSummits.length === 1
-                      ? "A new summit,"
-                      : "New summits,"}{" "}
-                    <span>just published.</span>
-                  </h2>
-                </div>
-                <p className={styles.focusIntro}>
-                  {publishedSummits.length === 1
-                    ? "One newly published summit guide"
-                    : `${publishedSummits.length} newly published summit guides`}{" "}
-                  from the FirmExpo administrator workspace. Each opens its
-                  own full page with the latest details.
-                </p>
-              </div>
-
-              <div className={styles.summitIndexGrid}>
-                {publishedSummits.map((summit) => {
-                  const href = summitPath(summit.slug);
-                  const image = getFirstSummitImage(
-                    summit.metadata,
-                    globalThumbnailUrl
-                  );
-                  const imageUrl = image?.url || "/svg/hero-4.svg";
-                  const description =
-                    summit.metadata.description ||
-                    "Open this summit for the full page published from the FirmExpo workspace.";
-                  const keywords = (summit.metadata.keywords ?? []).slice(0, 3);
-
-                  return (
-                    <article key={summit.id} className={styles.summitIndexCard}>
-                      <Link
-                        href={href}
-                        className={styles.summitIndexMedia}
-                        aria-label={`View details for ${summit.name}`}
-                      >
-                        <img
-                          src={imageUrl}
-                          alt={image?.alt || summit.name}
-                          width={image?.width || 1200}
-                          height={image?.height || 675}
-                          loading="lazy"
-                        />
-                        <span className={styles.summitIndexDate}>Published</span>
-                      </Link>
-
-                      <div className={styles.summitIndexBody}>
-                        <p className={styles.summitIndexKicker}>{href}</p>
-                        <h3>
-                          <Link href={href}>{summit.name}</Link>
-                        </h3>
-                        {summit.metadata.title &&
-                        summit.metadata.title !== summit.name ? (
-                          <p className={styles.summitIndexSubtitle}>
-                            {summit.metadata.title}
-                          </p>
-                        ) : null}
-                        <p className={styles.summitIndexBodyText}>
-                          {description}
-                        </p>
-
-                        {keywords.length > 0 ? (
-                          <ul className={styles.summitIndexTags}>
-                            {keywords.map((keyword) => (
-                              <li key={keyword}>{keyword}</li>
-                            ))}
-                          </ul>
-                        ) : null}
-
-                        <div className={styles.summitIndexFooter}>
-                          <Link href={href} className={styles.summitIndexLink}>
-                            View summit details{" "}
-                            <span aria-hidden="true">↗</span>
-                          </Link>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-        ) : null}
+        <SummitsExplorer
+          events={events}
+          detectedCountry={detectedCountry}
+        />
 
         <section className={styles.cta}>
           <div className={styles.ctaInner}>

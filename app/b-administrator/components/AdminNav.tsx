@@ -7,6 +7,7 @@ import {
   ArrowUpRightIcon,
   BuilderIcon,
   CalendarIcon,
+  DealerIcon,
   GridIcon,
   SettingsIcon,
   TableIcon,
@@ -23,6 +24,12 @@ const workspaceLinks = [
     href: "/b-administrator/summits",
     label: "Summits",
     icon: CalendarIcon,
+    exact: false,
+  },
+  {
+    href: "/b-administrator/dealerships",
+    label: "Dealerships",
+    icon: DealerIcon,
     exact: false,
   },
   {
@@ -50,6 +57,11 @@ const siteLinks = [
     href: "/summits",
     label: "Summit index",
     icon: CalendarIcon,
+  },
+  {
+    href: "/dealerships",
+    label: "Dealership directory",
+    icon: DealerIcon,
   },
   {
     href: "/",

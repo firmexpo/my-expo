@@ -30,6 +30,16 @@ enum SummitStatus {
   PUBLIC
 }
 
+enum DealerStatus {
+  DRAFT
+  PUBLIC
+}
+
+enum DealerSupplyRange {
+  WORLDWIDE
+  SELECTED_REGION
+}
+
 model AdminUser {
   id                      String            @id @default(cuid())
   email                   String            @unique @db.VarChar(191)
@@ -45,6 +55,8 @@ model AdminUser {
   updatedPageBuilderPages PageBuilderPage[] @relation("PageBuilderUpdatedBy")
   createdSummits          Summit[]          @relation("SummitCreatedBy")
   updatedSummits          Summit[]          @relation("SummitUpdatedBy")
+  createdDealers          Dealer[]          @relation("DealerCreatedBy")
+  updatedDealers          Dealer[]          @relation("DealerUpdatedBy")
   updatedGlobalSettings   GlobalSetting[]   @relation("GlobalSettingUpdatedBy")
 
   @@index([isActive])
@@ -109,6 +121,39 @@ model Summit {
   @@index([createdById])
   @@index([updatedById])
   @@map("summits")
+}
+
+model Dealer {
+  id            String            @id @default(cuid())
+  name          String            @db.VarChar(160)
+  companyName   String            @default("") @db.VarChar(220)
+  status        DealerStatus      @default(DRAFT)
+  supplyRange   DealerSupplyRange @default(WORLDWIDE)
+  contactName   String            @default("") @db.VarChar(160)
+  contactRole   String            @default("") @db.VarChar(120)
+  email         String            @default("") @db.VarChar(191)
+  phone         String            @default("") @db.VarChar(80)
+  website       String            @default("") @db.VarChar(2048)
+  address       String            @default("") @db.VarChar(500)
+  description   String            @db.Text
+  brands        Json
+  categories    Json
+  highlights    Json
+  logoUrl       String            @default("") @db.VarChar(2048)
+  coverImageUrl String            @default("") @db.VarChar(2048)
+  visibility    Json
+  createdById   String?           @db.VarChar(191)
+  updatedById   String?           @db.VarChar(191)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  createdBy     AdminUser?        @relation("DealerCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy     AdminUser?        @relation("DealerUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([updatedAt])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("dealers")
 }
 
 model GlobalSetting {

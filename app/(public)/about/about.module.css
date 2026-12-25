@@ -109,25 +109,17 @@
 }
 
 .eyebrow {
-  display: inline-flex;
+  color: #8181819e;
+  font-family: var(--mono);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
   align-items: center;
   gap: 12px;
   margin-bottom: 22px;
-  color: var(--ember-deep);
-  font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.18em;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.eyebrow::before {
-  content: "";
-  width: 30px;
-  height: 2px;
-  flex: none;
-  background: var(--ember);
+  line-height: 3;
+  display: inline-flex;
 }
 
 .hero h1 {
@@ -304,21 +296,13 @@
   align-items: center;
   gap: 12px;
   margin-bottom: 18px;
-  color: var(--ember-deep);
+  color: #8181819e;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 20.5px;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  line-height: 1;
+  letter-spacing: 0.28em;
+  line-height: 3;
   text-transform: uppercase;
-}
-
-.sectionKicker::before {
-  content: "";
-  width: 30px;
-  height: 2px;
-  flex: none;
-  background: var(--ember);
 }
 
 .h2 {
@@ -338,7 +322,7 @@
   line-height: 1.8;
 }
 
-.bodyText + .bodyText {
+.bodyText+.bodyText {
   margin-top: 14px;
 }
 
@@ -448,14 +432,6 @@
   box-shadow: 0 10px 5px rgba(236, 116, 10, 0.1);
 }
 
-.perspectiveIndex {
-  color: var(--ember-deep);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  line-height: 1;
-}
 
 .perspectiveCard h3 {
   font-size: clamp(1.3rem, 2vw, 1.55rem);

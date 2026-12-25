@@ -624,8 +624,9 @@ function buildSummitHeaderHtml(): string {
   <nav class="fx-header-nav" aria-label="Primary">
     <a href="/">Home</a>
     <a href="/summits" class="fx-active" aria-current="page">Summits</a>
+    <a href="/dealerships">Dealerships</a>
     <a href="/about">About</a>
-    <a href="mailto:${site.email}">Contact</a>
+    <!--a href="mailto:${site.email}">Contact</a -->
   </nav>
 </div>`;
 }
@@ -668,6 +669,7 @@ function buildDesktopFooterHtml(): string {
           ${buildMarketingCreditHtml()}
           <span class="fx-gen-bottom-links">
             <a href="/summits">Summits</a>
+            <a href="/dealerships">Dealerships</a>
             <a href="/about">About</a>
             <a href="/demo">Demo</a>
             <a href="mailto:${site.email}">Contact</a>
@@ -706,6 +708,7 @@ function buildMobileFooterHtml(): string {
       <div class="fx-mobile-meta">
         <nav aria-label="Footer" class="fx-mobile-links">
           <a href="/summits">Summits</a>
+          <a href="/dealerships">Dealerships</a>
           <a href="/about">About</a>
           <a href="/demo">Demo</a>
           <a href="mailto:${site.email}">Contact</a>
