@@ -8,6 +8,7 @@ import {
   BuilderIcon,
   CalendarIcon,
   GridIcon,
+  SettingsIcon,
   TableIcon,
 } from "./AdminIcons";
 
@@ -34,6 +35,12 @@ const workspaceLinks = [
     href: "/b-administrator/pages",
     label: "Pages table",
     icon: TableIcon,
+    exact: false,
+  },
+  {
+    href: "/b-administrator/settings",
+    label: "Settings",
+    icon: SettingsIcon,
     exact: false,
   },
 ];

@@ -1,4 +1,7 @@
-import { PageBuilderMode as PrismaPageBuilderMode } from "@prisma/client";
+import {
+  PageBuilderMode as PrismaPageBuilderMode,
+  PageBuilderStatus as PrismaPageBuilderStatus,
+} from "@prisma/client";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/app/lib/auth";
 import { pageStatusFromDb } from "@/app/lib/page-builder-service";
@@ -18,7 +21,10 @@ export async function GET() {
 
   try {
     const pages = await prisma.pageBuilderPage.findMany({
-      where: { mode: PrismaPageBuilderMode.HTML },
+      where: {
+        mode: PrismaPageBuilderMode.HTML,
+        status: PrismaPageBuilderStatus.ENABLED,
+      },
       select: {
         id: true,
         name: true,

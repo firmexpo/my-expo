@@ -4,9 +4,12 @@ import Link from "next/link";
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import styles from "./builder.module.css";
 import HtmlPagePreview, {
@@ -67,10 +70,44 @@ const HTML_PLACEHOLDER = `<!doctype html>
 type Device = "desktop" | "tablet" | "mobile";
 
 const deviceOptions = [
-  { id: "desktop" as const, label: "Desktop", width: 1120, icon: MonitorIcon },
+  { id: "desktop" as const, label: "Desktop", width: 1440, icon: MonitorIcon },
   { id: "tablet" as const, label: "Tablet", width: 768, icon: TabletIcon },
   { id: "mobile" as const, label: "Mobile", width: 390, icon: PhoneIcon },
 ];
+
+type TextMatch = {
+  start: number;
+  end: number;
+};
+
+type ResizeTarget = "sidebar" | "editor";
+
+function clampNumber(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function findTextMatches(
+  source: string,
+  query: string,
+  matchCase: boolean
+): TextMatch[] {
+  if (!query) return [];
+
+  const regex = new RegExp(escapeRegExp(query), matchCase ? "g" : "gi");
+  const matches: TextMatch[] = [];
+  let found = regex.exec(source);
+
+  while (found) {
+    matches.push({ start: found.index, end: found.index + found[0].length });
+    found = regex.exec(source);
+  }
+
+  return matches;
+}
 
 function messageFromError(error: unknown): string {
   return error instanceof Error
@@ -119,7 +156,24 @@ export default function TemplateBuilder() {
   const [liveEdit, setLiveEdit] = useState(false);
   const [liveSelection, setLiveSelection] =
     useState<LiveElementSelection | null>(null);
+  const [sidebarWidth, setSidebarWidth] = useState(272);
+  const [editorRatio, setEditorRatio] = useState(0.48);
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState("");
+  const [replaceQuery, setReplaceQuery] = useState("");
+  const [matchCase, setMatchCase] = useState(false);
+  const [matchIndex, setMatchIndex] = useState(0);
   const previewRef = useRef<HtmlPagePreviewHandle>(null);
+  const htmlEditorRef = useRef<HTMLTextAreaElement>(null);
+  const findInputRef = useRef<HTMLInputElement>(null);
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.();
+      resizeCleanupRef.current = null;
+    };
+  }, []);
 
   const refreshLibrary = useCallback(async (requestedPage: number) => {
     setLibraryLoading(true);
@@ -160,10 +214,6 @@ export default function TemplateBuilder() {
       const loadId = params.get("load");
       const startNew = params.get("new") === "1";
 
-      if (loadId || startNew) {
-        window.history.replaceState({}, "", window.location.pathname);
-      }
-
       if (loadId) {
         try {
           const loadedPage = await fetchPageBuilderPage(loadId);
@@ -187,10 +237,14 @@ export default function TemplateBuilder() {
         setToast("New HTML page ready.");
       }
 
-      if (!cancelled) {
-        setHydrated(true);
-        await refreshLibrary(1);
+      if (cancelled) return;
+
+      if (loadId || startNew) {
+        window.history.replaceState({}, "", window.location.pathname);
       }
+
+      setHydrated(true);
+      await refreshLibrary(1);
     }
 
     void initialise();
@@ -261,6 +315,18 @@ export default function TemplateBuilder() {
   function handleHtmlKeyDown(
     event: ReactKeyboardEvent<HTMLTextAreaElement>
   ) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
+      event.preventDefault();
+      openFindReplace();
+      return;
+    }
+
+    if (event.key === "Escape" && findOpen) {
+      event.preventDefault();
+      closeFindReplace();
+      return;
+    }
+
     if (event.key !== "Tab") return;
     event.preventDefault();
 
@@ -289,6 +355,7 @@ export default function TemplateBuilder() {
     previewRef.current?.clearSelection();
     setLiveSelection(null);
     setLiveEdit(false);
+    resetFindState();
     updateMeta({ html: SAMPLE_HTML_PAGE });
     setToast("Sample HTML loaded.");
   }
@@ -301,6 +368,7 @@ export default function TemplateBuilder() {
     previewRef.current?.clearSelection();
     setLiveSelection(null);
     setLiveEdit(false);
+    resetFindState();
     setTemplate(createBlankTemplate());
     setActiveRecord(null);
     setDirty(true);
@@ -363,6 +431,7 @@ export default function TemplateBuilder() {
       previewRef.current?.clearSelection();
       setLiveSelection(null);
       setLiveEdit(false);
+      resetFindState();
       setTemplate(cloneTemplate(loadedPage));
       setActiveRecord({ ...loadedPage });
       setDirty(false);
@@ -445,6 +514,285 @@ export default function TemplateBuilder() {
   function openFullPreview() {
     syncPreviewHtml();
     setPreviewOpen(true);
+  }
+
+  const htmlMatches = useMemo(
+    () => findTextMatches(template.html, findQuery, matchCase),
+    [template.html, findQuery, matchCase]
+  );
+  const activeMatchIndex = htmlMatches.length
+    ? ((matchIndex % htmlMatches.length) + htmlMatches.length) % htmlMatches.length
+    : 0;
+  const findCountLabel = !findQuery
+    ? ""
+    : htmlMatches.length
+      ? `${activeMatchIndex + 1} of ${htmlMatches.length}`
+      : "No matches";
+
+  function resetFindState() {
+    setFindOpen(false);
+    setFindQuery("");
+    setReplaceQuery("");
+    setMatchIndex(0);
+  }
+
+  function openFindReplace() {
+    const textarea = htmlEditorRef.current;
+    if (textarea) {
+      const selected = template.html.slice(
+        textarea.selectionStart,
+        textarea.selectionEnd
+      );
+      if (selected && !selected.includes("\n") && selected.length <= 120) {
+        setFindQuery(selected);
+        setMatchIndex(0);
+      }
+    }
+
+    setFindOpen(true);
+    requestAnimationFrame(() => {
+      findInputRef.current?.focus();
+      findInputRef.current?.select();
+    });
+  }
+
+  function closeFindReplace() {
+    setFindOpen(false);
+    requestAnimationFrame(() => htmlEditorRef.current?.focus());
+  }
+
+  function applyMatchSelection(match: TextMatch, source: string) {
+    const textarea = htmlEditorRef.current;
+    if (!textarea) return;
+
+    textarea.focus();
+    textarea.setSelectionRange(match.start, match.end);
+
+    const before = source.slice(0, match.start);
+    const lineIndex = before.split("\n").length - 1;
+    const lineHeight =
+      Number.parseFloat(window.getComputedStyle(textarea).lineHeight) || 19;
+    const targetTop = lineIndex * lineHeight;
+    if (
+      targetTop < textarea.scrollTop ||
+      targetTop > textarea.scrollTop + textarea.clientHeight - lineHeight
+    ) {
+      textarea.scrollTop = Math.max(0, targetTop - textarea.clientHeight / 3);
+    }
+  }
+
+  function selectHtmlMatch(
+    index: number,
+    source: string,
+    matches: TextMatch[]
+  ) {
+    if (!matches.length) return;
+    const normalized =
+      ((index % matches.length) + matches.length) % matches.length;
+    const match = matches[normalized];
+    if (!match) return;
+
+    setMatchIndex(normalized);
+    applyMatchSelection(match, source);
+  }
+
+  function findStep(direction: number) {
+    if (!htmlMatches.length) return;
+    selectHtmlMatch(activeMatchIndex + direction, template.html, htmlMatches);
+  }
+
+  function handleFindInputKeyDown(
+    event: ReactKeyboardEvent<HTMLInputElement>
+  ) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeFindReplace();
+      return;
+    }
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      event.key.toLowerCase() === "f"
+    ) {
+      event.preventDefault();
+      event.currentTarget.select();
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      findStep(event.shiftKey ? -1 : 1);
+    }
+  }
+
+  function handleReplaceInputKeyDown(
+    event: ReactKeyboardEvent<HTMLInputElement>
+  ) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeFindReplace();
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      handleReplaceCurrent();
+    }
+  }
+
+  function handleReplaceCurrent() {
+    if (!htmlMatches.length || !findQuery) return;
+
+    const current = htmlMatches[activeMatchIndex];
+    const nextHtml = `${template.html.slice(0, current.start)}${replaceQuery}${template.html.slice(current.end)}`;
+    if (nextHtml === template.html) {
+      findStep(1);
+      return;
+    }
+
+    const nextMatches = findTextMatches(nextHtml, findQuery, matchCase);
+    let nextIndex = 0;
+    if (nextMatches.length) {
+      const searchFrom = current.start + replaceQuery.length;
+      const foundIndex = nextMatches.findIndex(
+        (match) => match.start >= searchFrom
+      );
+      nextIndex = foundIndex >= 0 ? foundIndex : 0;
+    }
+
+    updateMeta({ html: nextHtml });
+    setMatchIndex(nextIndex);
+    requestAnimationFrame(() => {
+      const textarea = htmlEditorRef.current;
+      if (!textarea || textarea.value !== nextHtml) return;
+      if (nextMatches.length) {
+        applyMatchSelection(nextMatches[nextIndex], nextHtml);
+      } else {
+        textarea.focus();
+      }
+    });
+  }
+
+  function handleReplaceAll() {
+    if (!htmlMatches.length || !findQuery) return;
+
+    const regex = new RegExp(
+      escapeRegExp(findQuery),
+      matchCase ? "g" : "gi"
+    );
+    const replacement = replaceQuery;
+    const nextHtml = template.html.replace(regex, () => replacement);
+    if (nextHtml === template.html) {
+      setToast("No matches changed.");
+      return;
+    }
+
+    const count = htmlMatches.length;
+    updateMeta({ html: nextHtml });
+    setMatchIndex(0);
+    setToast(`${count} ${count === 1 ? "match" : "matches"} replaced.`);
+    requestAnimationFrame(() => htmlEditorRef.current?.focus());
+  }
+
+  function clampEditorRatio(ratio: number, containerWidth: number): number {
+    if (containerWidth <= 0) return clampNumber(ratio, 0.24, 0.76);
+    const minRatio = Math.min(0.46, 240 / containerWidth);
+    const maxRatio = Math.max(0.54, 1 - 260 / containerWidth);
+    return clampNumber(ratio, minRatio, maxRatio);
+  }
+
+  function beginResize(
+    target: ResizeTarget,
+    event: ReactPointerEvent<HTMLDivElement>
+  ) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    resizeCleanupRef.current?.();
+
+    const handle = event.currentTarget;
+    const startX = event.clientX;
+    const startSidebarWidth = sidebarWidth;
+    const parentRect =
+      target === "editor"
+        ? handle.parentElement?.getBoundingClientRect() ?? null
+        : null;
+    const previousCursor = document.body.style.cursor;
+    const previousUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    handle.classList.add(styles.paneResizerActive);
+
+    const onMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) return;
+
+      if (target === "sidebar") {
+        const maxSidebar = Math.max(
+          220,
+          Math.min(520, window.innerWidth - 380)
+        );
+        setSidebarWidth(
+          clampNumber(
+            startSidebarWidth + moveEvent.clientX - startX,
+            200,
+            maxSidebar
+          )
+        );
+        return;
+      }
+
+      if (!parentRect || parentRect.width <= 0) return;
+      const nextRatio =
+        (moveEvent.clientX - parentRect.left - 4) / parentRect.width;
+      setEditorRatio(clampEditorRatio(nextRatio, parentRect.width));
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", cleanup);
+      window.removeEventListener("pointercancel", cleanup);
+      document.body.style.cursor = previousCursor;
+      document.body.style.userSelect = previousUserSelect;
+      handle.classList.remove(styles.paneResizerActive);
+      if (resizeCleanupRef.current === cleanup) {
+        resizeCleanupRef.current = null;
+      }
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", cleanup);
+    window.addEventListener("pointercancel", cleanup);
+    resizeCleanupRef.current = cleanup;
+  }
+
+  function handleResizeKeyDown(
+    target: ResizeTarget,
+    event: ReactKeyboardEvent<HTMLDivElement>
+  ) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+
+    if (target === "sidebar") {
+      const steps = event.shiftKey ? 40 : 16;
+      const maxSidebar = Math.max(
+        220,
+        Math.min(520, window.innerWidth - 380)
+      );
+      setSidebarWidth((width) =>
+        clampNumber(width + direction * steps, 200, maxSidebar)
+      );
+      return;
+    }
+
+    const containerWidth =
+      event.currentTarget.parentElement?.getBoundingClientRect().width ?? 0;
+    const amount = event.shiftKey ? 0.06 : 0.025;
+    setEditorRatio((ratio) =>
+      clampEditorRatio(ratio + direction * amount, containerWidth)
+    );
+  }
+
+  function resetPaneSize(target: ResizeTarget) {
+    if (target === "sidebar") setSidebarWidth(272);
+    else setEditorRatio(0.48);
   }
 
   const deviceWidth =
@@ -534,7 +882,10 @@ export default function TemplateBuilder() {
         </div>
       </header>
 
-      <div className={`${styles.workspace} ${styles.workspaceHtml}`}>
+      <div
+        className={`${styles.workspace} ${styles.workspaceHtml}`}
+        style={{ "--html-sidebar-width": `${sidebarWidth}px` } as CSSProperties}
+      >
         <aside className={styles.library} aria-label="HTML page settings">
           <div className={styles.htmlSide}>
             <div className={styles.libraryHeader}>
@@ -668,6 +1019,21 @@ export default function TemplateBuilder() {
           </button>
         </aside>
 
+        <div
+          className={styles.paneResizer}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize HTML page sidebar"
+          aria-valuemin={200}
+          aria-valuemax={520}
+          aria-valuenow={Math.round(sidebarWidth)}
+          tabIndex={0}
+          title="Drag to resize sidebar · double-click to reset"
+          onPointerDown={(event) => beginResize("sidebar", event)}
+          onKeyDown={(event) => handleResizeKeyDown("sidebar", event)}
+          onDoubleClick={() => resetPaneSize("sidebar")}
+        />
+
         <section
           className={`${styles.stage} ${styles.htmlStage}`}
           aria-label="HTML page builder"
@@ -689,7 +1055,12 @@ export default function TemplateBuilder() {
             </div>
           </div>
 
-          <div className={styles.htmlWorkspace}>
+          <div
+            className={styles.htmlWorkspace}
+            style={
+              { "--html-editor-width": `${editorRatio * 100}%` } as CSSProperties
+            }
+          >
             <div className={styles.htmlEditorPane}>
               <div className={styles.htmlPaneHeader}>
                 <div>
@@ -699,6 +1070,16 @@ export default function TemplateBuilder() {
                   </strong>
                 </div>
                 <div className={styles.htmlPaneActions}>
+                  <button
+                    type="button"
+                    className={`${styles.htmlPaneButton} ${findOpen ? styles.htmlPaneButtonActive : ""}`}
+                    onClick={findOpen ? closeFindReplace : openFindReplace}
+                    aria-expanded={findOpen}
+                    aria-controls="html-find-replace"
+                    title="Find and replace in HTML (Ctrl/Cmd+F)"
+                  >
+                    Find &amp; replace
+                  </button>
                   <button
                     type="button"
                     className={styles.htmlPaneButton}
@@ -728,7 +1109,106 @@ export default function TemplateBuilder() {
                 </div>
               </div>
 
+              {findOpen ? (
+                <div
+                  id="html-find-replace"
+                  className={styles.findReplaceBar}
+                  role="search"
+                  aria-label="Find and replace in HTML"
+                >
+                  <div className={styles.findReplaceRow}>
+                    <input
+                      ref={findInputRef}
+                      className={styles.findReplaceInput}
+                      value={findQuery}
+                      onChange={(event) => {
+                        setFindQuery(event.target.value);
+                        setMatchIndex(0);
+                      }}
+                      onKeyDown={handleFindInputKeyDown}
+                      placeholder="Find in HTML"
+                      aria-label="Find in HTML"
+                      spellCheck={false}
+                    />
+                    <span
+                      className={styles.findReplaceCount}
+                      aria-live="polite"
+                    >
+                      {findCountLabel}
+                    </span>
+                    <button
+                      type="button"
+                      className={styles.findReplaceAction}
+                      onClick={() => findStep(-1)}
+                      disabled={!htmlMatches.length}
+                      title="Previous match (Shift+Enter)"
+                    >
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.findReplaceAction}
+                      onClick={() => findStep(1)}
+                      disabled={!htmlMatches.length}
+                      title="Next match (Enter)"
+                    >
+                      Next
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.findReplaceAction} ${styles.findReplaceClose}`}
+                      onClick={closeFindReplace}
+                      aria-label="Close find and replace"
+                      title="Close (Esc)"
+                    >
+                      <CloseIcon />
+                    </button>
+                  </div>
+                  <div className={styles.findReplaceRow}>
+                    <input
+                      className={styles.findReplaceInput}
+                      value={replaceQuery}
+                      onChange={(event) => setReplaceQuery(event.target.value)}
+                      onKeyDown={handleReplaceInputKeyDown}
+                      placeholder="Replace with"
+                      aria-label="Replace with"
+                      spellCheck={false}
+                    />
+                    <button
+                      type="button"
+                      className={`${styles.findReplaceAction} ${styles.findReplaceActionPrimary}`}
+                      onClick={handleReplaceCurrent}
+                      disabled={!htmlMatches.length}
+                      title="Replace current match"
+                    >
+                      Replace
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.findReplaceAction}
+                      onClick={handleReplaceAll}
+                      disabled={!htmlMatches.length}
+                      title="Replace all matches"
+                    >
+                      Replace all
+                    </button>
+                    <label className={styles.findReplaceCase}>
+                      <input
+                        type="checkbox"
+                        checked={matchCase}
+                        onChange={(event) => {
+                          setMatchCase(event.target.checked);
+                          setMatchIndex(0);
+                        }}
+                      />
+                      Match case
+                    </label>
+                  </div>
+                </div>
+              ) : null}
+
               <textarea
+                ref={htmlEditorRef}
                 className={styles.htmlEditor}
                 value={template.html}
                 onChange={(event) => updateMeta({ html: event.target.value })}
@@ -748,6 +1228,21 @@ export default function TemplateBuilder() {
                 <span>Scripts stay off in preview</span>
               </div>
             </div>
+
+            <div
+              className={styles.paneResizer}
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize HTML source and preview"
+              aria-valuemin={24}
+              aria-valuemax={76}
+              aria-valuenow={Math.round(editorRatio * 100)}
+              tabIndex={0}
+              title="Drag to resize source and preview · double-click to reset"
+              onPointerDown={(event) => beginResize("editor", event)}
+              onKeyDown={(event) => handleResizeKeyDown("editor", event)}
+              onDoubleClick={() => resetPaneSize("editor")}
+            />
 
             <div className={styles.htmlPreviewPane}>
               <div className={styles.htmlPaneHeader}>
@@ -859,6 +1354,7 @@ export default function TemplateBuilder() {
                     html={template.html}
                     title={`${template.name || "Untitled HTML page"} preview`}
                     liveEdit={liveEdit}
+                    viewportWidth={deviceWidth}
                     onHtmlChange={handleLiveHtmlChange}
                     onSelectionChange={setLiveSelection}
                   />
@@ -901,6 +1397,7 @@ export default function TemplateBuilder() {
               <HtmlPagePreview
                 html={template.html}
                 title={`${template.name || "Untitled HTML page"} preview`}
+                viewportWidth={deviceWidth}
               />
             </div>
           </div>

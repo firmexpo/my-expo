@@ -16,6 +16,10 @@ import {
   updateSummit,
 } from "../lib/summit-api";
 import { fetchPageBuilderPage } from "../lib/page-builder-api";
+import { injectPreviewCompatibilityStyles } from "../lib/page-preview";
+import { usePreviewTailwindCss } from "../lib/use-preview-tailwind";
+import { fetchSiteSettings } from "../lib/site-settings-api";
+import { validateThumbnailSource } from "@/lib/site-settings";
 import {
   SUMMIT_STATUSES,
   SUMMIT_STATUS_LABELS,
@@ -118,6 +122,36 @@ function parseMetadataJson(value: string): SummitMetadata | null {
   }
 }
 
+function stringifyJsonLd(value: SummitMetadata["jsonLd"]): string {
+  if (value === undefined) return "";
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return "";
+  }
+}
+
+function parseJsonLdJson(
+  value: string
+):
+  | { valid: true; value: SummitMetadata["jsonLd"] | undefined }
+  | { valid: false } {
+  if (!value.trim()) return { valid: true, value: undefined };
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!parsed || typeof parsed !== "object") return { valid: false };
+    if (
+      Array.isArray(parsed) &&
+      parsed.some((item) => item === null || typeof item !== "object")
+    ) {
+      return { valid: false };
+    }
+    return { valid: true, value: parsed as SummitMetadata["jsonLd"] };
+  } catch {
+    return { valid: false };
+  }
+}
+
 function syncCanonical(
   current: SummitMetadata,
   previousSlug: string,
@@ -163,7 +197,15 @@ export default function SummitEditor({
   );
   const [jsonError, setJsonError] = useState("");
   const [jsonFocused, setJsonFocused] = useState(false);
+  const [jsonLdText, setJsonLdText] = useState(() =>
+    stringifyJsonLd(summit?.metadata.jsonLd)
+  );
+  const [jsonLdError, setJsonLdError] = useState("");
+  const [keywordsText, setKeywordsText] = useState(() =>
+    (summit?.metadata.keywords ?? []).join(", ")
+  );
   const [pageOptions, setPageOptions] = useState<SummitPageOption[]>([]);
+  const [globalThumbnailUrl, setGlobalThumbnailUrl] = useState("");
   const [pagesLoading, setPagesLoading] = useState(true);
   const [pagesError, setPagesError] = useState("");
   const [previewHtml, setPreviewHtml] = useState("");
@@ -189,6 +231,20 @@ export default function SummitEditor({
       .finally(() => {
         if (!cancelled) setPagesLoading(false);
       });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchSiteSettings()
+      .then((settings) => {
+        if (!cancelled) setGlobalThumbnailUrl(settings.thumbnailUrl);
+      })
+      .catch(() => undefined);
 
     return () => {
       cancelled = true;
@@ -266,6 +322,9 @@ export default function SummitEditor({
     const parsed = parseMetadataJson(value);
     if (parsed) {
       setMetadata(parsed);
+      setJsonLdText(stringifyJsonLd(parsed.jsonLd));
+      setJsonLdError("");
+      setKeywordsText((parsed.keywords ?? []).join(", "));
       setJsonError("");
     } else {
       setJsonError("Metadata must be a valid JSON object.");
@@ -281,6 +340,9 @@ export default function SummitEditor({
     }
     setJsonError("");
     setMetadata(parsed);
+    setJsonLdText(stringifyJsonLd(parsed.jsonLd));
+    setJsonLdError("");
+    setKeywordsText((parsed.keywords ?? []).join(", "));
     setMetadataJson(JSON.stringify(parsed, null, 2));
   }
 
@@ -293,19 +355,52 @@ export default function SummitEditor({
     setJsonError("");
     setJsonFocused(false);
     setMetadata(parsed);
+    setJsonLdText(stringifyJsonLd(parsed.jsonLd));
+    setJsonLdError("");
+    setKeywordsText((parsed.keywords ?? []).join(", "));
     setMetadataJson(JSON.stringify(parsed, null, 2));
+  }
+
+  function handleJsonLdChange(value: string) {
+    setJsonLdText(value);
+    const parsed = parseJsonLdJson(value);
+    if (!parsed.valid) {
+      setJsonLdError("JSON-LD must be a valid JSON object or array.");
+      return;
+    }
+    setJsonLdError("");
+    updateMetadata(setPath(metadata, ["jsonLd"], parsed.value));
+  }
+
+  function handleJsonLdBlur() {
+    const parsed = parseJsonLdJson(jsonLdText);
+    if (!parsed.valid) {
+      setJsonLdError("JSON-LD must be a valid JSON object or array.");
+      return;
+    }
+    setJsonLdError("");
+    setJsonLdText(stringifyJsonLd(parsed.value));
   }
 
   function setMetadataField(path: MetadataPath, value: unknown) {
     updateMetadata(setPath(metadata, path, value));
   }
 
-  function setKeywords(value: string) {
+  function parseKeywords(value: string): string[] | undefined {
     const keywords = value
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
-    setMetadataField(["keywords"], keywords.length ? keywords : undefined);
+    return keywords.length ? keywords : undefined;
+  }
+
+  function setKeywords(value: string) {
+    setKeywordsText(value);
+    setMetadataField(["keywords"], parseKeywords(value));
+  }
+
+  function handleKeywordsBlur() {
+    setKeywordsText(parseKeywords(keywordsText)?.join(", ") ?? "");
   }
 
   function setOpenGraphImage(
@@ -367,15 +462,47 @@ export default function SummitEditor({
       return;
     }
     if (!pageId) {
-      setError("Choose a builder page for this summit.");
+      setError("Choose an enabled builder page for this summit.");
+      return;
+    }
+    if (pagesLoading) {
+      setError("Builder pages are still loading. Try saving again in a moment.");
+      return;
+    }
+    if (pagesError) {
+      setError(pagesError);
+      return;
+    }
+    if (!pageOptions.some((page) => page.id === pageId)) {
+      setError("Choose an enabled builder page for this summit.");
       return;
     }
     if (jsonError) {
       setError("Fix the metadata JSON or apply it before saving.");
       return;
     }
+    if (jsonLdError) {
+      setError("Fix the JSON-LD or clear it before saving.");
+      return;
+    }
+
+    if (metadata.thumbnailUrl) {
+      const thumbnailResult = validateThumbnailSource(metadata.thumbnailUrl);
+      if (!thumbnailResult.ok) {
+        setError(thumbnailResult.error);
+        return;
+      }
+    }
 
     const finalMetadata = normalizeSummitMetadata(metadata);
+    if (
+      finalMetadata.startDate &&
+      finalMetadata.endDate &&
+      finalMetadata.endDate < finalMetadata.startDate
+    ) {
+      setError("Calendar end date must be on or after the start date.");
+      return;
+    }
     setSaving(true);
 
     try {
@@ -398,13 +525,20 @@ export default function SummitEditor({
   }
 
   const selectedPage = pageOptions.find((page) => page.id === pageId);
+  const selectedPageUnavailable =
+    Boolean(pageId) && !pagesLoading && !selectedPage;
+  const previewTailwindCss = usePreviewTailwindCss(previewHtml);
   const renderedPreviewHtml = useMemo(
     () =>
-      buildSummitHtml(previewHtml, metadata, {
-        name: name.trim() || "Summit",
-        slug: slug.trim() || "summit",
-      }),
-    [previewHtml, metadata, name, slug]
+      injectPreviewCompatibilityStyles(
+        buildSummitHtml(previewHtml, metadata, {
+          name: name.trim() || "Summit",
+          slug: slug.trim() || "summit",
+          globalThumbnailUrl,
+        }),
+        previewTailwindCss
+      ),
+    [previewHtml, metadata, name, slug, globalThumbnailUrl, previewTailwindCss]
   );
   const openGraphImages = metadata.openGraph?.images;
   const openGraphImage =
@@ -489,26 +623,33 @@ export default function SummitEditor({
                   disabled={pagesLoading || saving}
                 >
                   <option value="">Select an HTML page…</option>
+                  {selectedPageUnavailable ? (
+                    <option value={pageId} disabled>
+                      {summit?.pageName || "Current page"} · not enabled
+                    </option>
+                  ) : null}
                   {pageOptions.map((page) => (
                     <option key={page.id} value={page.id}>
                       {page.name}
-                      {page.status !== "enabled"
-                        ? ` · ${page.status}`
-                        : ""}
                     </option>
                   ))}
                 </select>
                 {selectedPage ? (
                   <span className={styles.summitFieldHint}>
-                    Selected: {selectedPage.name}
+                    Selected: {selectedPage.name} · edit live in the builder
                   </span>
                 ) : pagesError ? (
                   <span className={styles.summitFieldError}>{pagesError}</span>
+                ) : selectedPageUnavailable ? (
+                  <span className={styles.summitFieldError}>
+                    The linked page is no longer enabled. Choose an enabled page
+                    before saving.
+                  </span>
                 ) : !pagesLoading && pageOptions.length === 0 ? (
                   <span className={styles.summitFieldHint}>
-                    No builder pages yet.{" "}
-                    <Link href="/b-administrator/template-builder">
-                      Create one in the builder.
+                    No enabled builder pages yet.{" "}
+                    <Link href="/b-administrator/pages">
+                      Enable one in the pages table.
                     </Link>
                   </span>
                 ) : null}
@@ -573,6 +714,60 @@ export default function SummitEditor({
                   Only public summits are served on the public site.
                 </span>
               </label>
+
+              <label className={styles.summitField}>
+                <span className={styles.summitFieldLabel}>Country</span>
+                <input
+                  className={styles.summitInput}
+                  value={metadata.country ?? ""}
+                  onChange={(event) =>
+                    setMetadataField(["country"], event.target.value)
+                  }
+                  placeholder="Qatar"
+                  maxLength={120}
+                  disabled={saving}
+                />
+              </label>
+
+              <label className={styles.summitField}>
+                <span className={styles.summitFieldLabel}>
+                  Calendar range
+                </span>
+                <div className={styles.summitDateRange}>
+                  <input
+                    type="date"
+                    className={styles.summitInput}
+                    value={metadata.startDate ?? ""}
+                    onChange={(event) =>
+                      setMetadataField(["startDate"], event.target.value)
+                    }
+                    max={metadata.endDate || undefined}
+                    aria-label="Calendar start date"
+                    disabled={saving}
+                  />
+                  <span
+                    className={styles.summitDateRangeSeparator}
+                    aria-hidden="true"
+                  >
+                    –
+                  </span>
+                  <input
+                    type="date"
+                    className={styles.summitInput}
+                    value={metadata.endDate ?? ""}
+                    onChange={(event) =>
+                      setMetadataField(["endDate"], event.target.value)
+                    }
+                    min={metadata.startDate || undefined}
+                    aria-label="Calendar end date"
+                    disabled={saving}
+                  />
+                </div>
+                <span className={styles.summitFieldHint}>
+                  Optional start and end dates for this summit.
+                </span>
+              </label>
+
             </div>
           </section>
 
@@ -652,8 +847,9 @@ export default function SummitEditor({
                 </span>
                 <input
                   className={styles.summitInput}
-                  value={(metadata.keywords ?? []).join(", ")}
+                  value={keywordsText}
                   onChange={(event) => setKeywords(event.target.value)}
+                  onBlur={handleKeywordsBlur}
                   placeholder="Web Summit Qatar 2027, Doha tech conference"
                   disabled={saving}
                 />
@@ -677,6 +873,72 @@ export default function SummitEditor({
                 />
               </label>
             </div>
+
+            <details className={styles.summitDetails} open>
+              <summary>Geographic SEO</summary>
+              <div className={styles.summitMetaGrid}>
+                <label className={styles.summitField}>
+                  <span className={styles.summitFieldLabel}>geo.region</span>
+                  <input
+                    className={styles.summitInput}
+                    value={metadata.geo?.region ?? ""}
+                    onChange={(event) =>
+                      setMetadataField(["geo", "region"], event.target.value)
+                    }
+                    placeholder="IN-GJ"
+                    disabled={saving}
+                  />
+                  <span className={styles.summitFieldHint}>
+                    ISO 3166-2 region code, e.g. IN-GJ or QA-DA.
+                  </span>
+                </label>
+                <label className={styles.summitField}>
+                  <span className={styles.summitFieldLabel}>
+                    geo.placename
+                  </span>
+                  <input
+                    className={styles.summitInput}
+                    value={metadata.geo?.placename ?? ""}
+                    onChange={(event) =>
+                      setMetadataField(["geo", "placename"], event.target.value)
+                    }
+                    placeholder="Gandhinagar"
+                    disabled={saving}
+                  />
+                  <span className={styles.summitFieldHint}>
+                    City or place name for geographic search results.
+                  </span>
+                </label>
+              </div>
+            </details>
+
+            <details className={styles.summitDetails}>
+              <summary>Structured data (JSON-LD)</summary>
+              <div className={styles.summitJsonBox}>
+                <textarea
+                  className={styles.summitJsonArea}
+                  value={jsonLdText}
+                  onChange={(event) => handleJsonLdChange(event.target.value)}
+                  onBlur={handleJsonLdBlur}
+                  spellCheck={false}
+                  aria-label="JSON-LD structured data"
+                  placeholder={`{\n  "@context": "https://schema.org",\n  "@type": "Event"\n}`}
+                  disabled={saving}
+                />
+                <div className={styles.summitJsonFooter}>
+                  <span
+                    className={
+                      jsonLdError
+                        ? styles.summitJsonError
+                        : styles.summitJsonStatus
+                    }
+                  >
+                    {jsonLdError ||
+                      "Leave blank to auto-generate Event schema. Paste a JSON object or array to override it."}
+                  </span>
+                </div>
+              </div>
+            </details>
 
             <details className={styles.summitDetails} open>
               <summary>Open Graph</summary>
@@ -924,12 +1186,12 @@ export default function SummitEditor({
                 Sandboxed preview
               </p>
               <h2 className={styles.summitPreviewTitle}>
-                {selectedPage?.name || "Select a builder page"}
+                {selectedPage?.name || summit?.pageName || "Select a builder page"}
               </h2>
             </div>
-            {selectedPage ? (
+            {pageId ? (
               <Link
-                href={`/b-administrator/template-builder?load=${encodeURIComponent(selectedPage.id)}`}
+                href={`/b-administrator/template-builder?load=${encodeURIComponent(pageId)}`}
                 className={styles.summitPreviewLink}
                 target="_blank"
                 rel="noreferrer"
@@ -945,8 +1207,8 @@ export default function SummitEditor({
                 <EyeIcon />
                 <strong>Choose a page to preview it here.</strong>
                 <p>
-                  Pick any HTML page from the page builder and the sandboxed
-                  preview will appear after selection.
+                  Pick an enabled HTML page from the page builder and the
+                  sandboxed preview will appear after selection.
                 </p>
               </div>
             ) : previewLoading ? (
@@ -968,8 +1230,9 @@ export default function SummitEditor({
             )}
           </div>
           <p className={styles.summitPreviewNote}>
-            This preview includes the metadata above in the rendered HTML,
-            matching the public summit route. Scripts and forms are blocked.
+            This preview includes the metadata, geographic SEO tags, and
+            JSON-LD above in the rendered HTML, matching the public summit
+            route. Scripts and forms are blocked.
           </p>
         </aside>
       </div>

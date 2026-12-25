@@ -8,13 +8,15 @@ import {
   CloseIcon,
   EyeIcon,
   PlusIcon,
+  TrashIcon,
 } from "./AdminIcons";
 import {
+  deletePageBuilderPage,
   fetchPageBuilderPages,
   updatePageBuilderPageStatus,
   type PageBuilderPagination,
 } from "../lib/page-builder-api";
-import { buildIsolatedPreviewHtml } from "../lib/page-preview";
+import HtmlPagePreview from "../template-builder/HtmlPagePreview";
 import type {
   PageBuilderRecord,
   PageStatus,
@@ -63,6 +65,7 @@ export default function PageBuilderTable() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const [preview, setPreview] = useState<{
@@ -131,7 +134,7 @@ export default function PageBuilderTable() {
     record: PageBuilderRecord,
     status: PageStatus
   ) {
-    if (record.status === status || updatingId) return;
+    if (record.status === status || updatingId || deletingId) return;
 
     setUpdatingId(record.id);
     setActionError("");
@@ -140,7 +143,15 @@ export default function PageBuilderTable() {
     try {
       const updated = await updatePageBuilderPageStatus(record.id, status);
       setPages((current) =>
-        current.map((item) => (item.id === updated.id ? updated : item))
+        current.map((item) =>
+          item.id === updated.id
+            ? {
+                ...updated,
+                linkedSummitCount:
+                  updated.linkedSummitCount ?? item.linkedSummitCount,
+              }
+            : item
+        )
       );
       setNotice(`${updated.name} is now ${STATUS_LABELS[status].toLowerCase()}.`);
     } catch (caught) {
@@ -150,10 +161,36 @@ export default function PageBuilderTable() {
     }
   }
 
+  async function handleDelete(record: PageBuilderRecord) {
+    if (updatingId || deletingId) return;
+    if (
+      !window.confirm(
+        `Delete “${record.name}”? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingId(record.id);
+    setActionError("");
+    setNotice("");
+
+    try {
+      await deletePageBuilderPage(record.id);
+      if (preview?.page.id === record.id) setPreview(null);
+      await loadPage(page);
+      setNotice(`${record.name} deleted.`);
+    } catch (caught) {
+      setActionError(messageFromError(caught));
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   function openIsolatedPreview(record: PageBuilderRecord) {
     setPreview({
       page: record,
-      html: buildIsolatedPreviewHtml(record),
+      html: record.html,
     });
   }
 
@@ -166,8 +203,8 @@ export default function PageBuilderTable() {
           <p className={styles.eyebrow}>Page management</p>
           <h1 className={styles.pageTitle}>Page builder table</h1>
           <p className={styles.pageLead}>
-            Review every saved HTML page, move it between draft, disabled, or
-            enabled, and inspect the rendered result in an isolated preview.
+            Review every saved HTML page, manage its status, edit linked pages
+            live, and inspect the rendered result in an isolated preview.
           </p>
         </div>
         <div className={styles.headerActions}>
@@ -195,7 +232,8 @@ export default function PageBuilderTable() {
               Saved HTML pages
             </h2>
             <p className={styles.pbPanelCopy}>
-              Status changes save immediately. Isolated previews run with
+              Status changes save immediately. Pages linked to a summit stay
+              enabled and can still be edited live. Isolated previews run with
               scripts, forms, and same-origin access blocked.
             </p>
           </div>
@@ -244,8 +282,14 @@ export default function PageBuilderTable() {
                 </thead>
                 <tbody>
                   {pages.map((record) => {
-                    const rowBusy = updatingId === record.id;
-                    const actionsDisabled = updatingId !== null;
+                    const rowBusy =
+                      updatingId === record.id || deletingId === record.id;
+                    const actionsDisabled =
+                      updatingId !== null || deletingId !== null;
+                    const linkedSummits = record.linkedSummitCount ?? 0;
+                    const keepEnabled = linkedSummits > 0;
+                    const keepEnabledTitle =
+                      "Linked pages must stay enabled. Reassign or delete the summit first.";
 
                     return (
                       <tr key={record.id} aria-busy={rowBusy}>
@@ -253,10 +297,14 @@ export default function PageBuilderTable() {
                           <Link
                             href={`/b-administrator/template-builder?load=${encodeURIComponent(record.id)}`}
                             className={styles.pbPage}
-                            title={`Open ${record.name} in the builder`}
+                            title={`Edit ${record.name} live in the builder`}
                           >
                             <strong>{record.name}</strong>
-                            <span>HTML page</span>
+                            <span>
+                              {keepEnabled
+                                ? `Used by ${linkedSummits} summit${linkedSummits === 1 ? "" : "s"} · must stay enabled`
+                                : "HTML page"}
+                            </span>
                           </Link>
                         </td>
                         <td>
@@ -280,10 +328,16 @@ export default function PageBuilderTable() {
                                 void handleStatusChange(record, "draft")
                               }
                               disabled={
-                                actionsDisabled || record.status === "draft"
+                                actionsDisabled ||
+                                record.status === "draft" ||
+                                keepEnabled
                               }
                               aria-label={`Set ${record.name} to draft`}
-                              title="Set page to draft"
+                              title={
+                                keepEnabled
+                                  ? keepEnabledTitle
+                                  : "Set page to draft"
+                              }
                             >
                               Draft
                             </button>
@@ -294,10 +348,14 @@ export default function PageBuilderTable() {
                                 void handleStatusChange(record, "disabled")
                               }
                               disabled={
-                                actionsDisabled || record.status === "disabled"
+                                actionsDisabled ||
+                                record.status === "disabled" ||
+                                keepEnabled
                               }
                               aria-label={`Disable ${record.name}`}
-                              title="Disable page"
+                              title={
+                                keepEnabled ? keepEnabledTitle : "Disable page"
+                              }
                             >
                               Disable
                             </button>
@@ -324,6 +382,23 @@ export default function PageBuilderTable() {
                             >
                               <EyeIcon />
                               Preview isolated
+                            </button>
+                            <button
+                              type="button"
+                              className={`${styles.pbAction} ${styles.summitDeleteAction}`}
+                              onClick={() => void handleDelete(record)}
+                              disabled={actionsDisabled}
+                              aria-label={`Delete ${record.name}`}
+                              title={
+                                keepEnabled
+                                  ? "Delete is blocked while a summit uses this page."
+                                  : "Delete page"
+                              }
+                            >
+                              <TrashIcon />
+                              {deletingId === record.id
+                                ? "Deleting…"
+                                : "Delete"}
                             </button>
                           </div>
                         </td>
@@ -368,8 +443,8 @@ export default function PageBuilderTable() {
             <strong>No saved HTML pages yet</strong>
             <p>
               Create an HTML page in the builder, save it to the database, and
-              it will appear here with draft, disable, enable, and isolated
-              preview controls.
+              it will appear here with draft, disable, enable, delete, and
+              isolated preview controls.
             </p>
             <Link
               href="/b-administrator/template-builder"
@@ -416,13 +491,14 @@ export default function PageBuilderTable() {
             </header>
 
             <div className={styles.pbPreviewStage}>
-              <iframe
-                title={`Isolated preview of ${preview.page.name}`}
-                srcDoc={preview.html}
-                sandbox=""
-                referrerPolicy="no-referrer"
-                className={styles.pbPreviewFrame}
-              />
+              <div className={styles.pbPreviewFrame}>
+                <HtmlPagePreview
+                  html={preview.html}
+                  title={`Isolated preview of ${preview.page.name}`}
+                  strictSandbox
+                  viewportWidth={1440}
+                />
+              </div>
             </div>
 
             <footer className={styles.pbModalFooter}>

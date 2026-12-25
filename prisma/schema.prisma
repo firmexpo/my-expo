@@ -45,6 +45,7 @@ model AdminUser {
   updatedPageBuilderPages PageBuilderPage[] @relation("PageBuilderUpdatedBy")
   createdSummits          Summit[]          @relation("SummitCreatedBy")
   updatedSummits          Summit[]          @relation("SummitUpdatedBy")
+  updatedGlobalSettings   GlobalSetting[]   @relation("GlobalSettingUpdatedBy")
 
   @@index([isActive])
   @@map("admin_users")
@@ -108,4 +109,15 @@ model Summit {
   @@index([createdById])
   @@index([updatedById])
   @@map("summits")
+}
+
+model GlobalSetting {
+  key         String     @id @db.VarChar(100)
+  value       Json
+  updatedById String?    @db.VarChar(191)
+  updatedAt   DateTime   @updatedAt
+  updatedBy   AdminUser? @relation("GlobalSettingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([updatedById])
+  @@map("global_settings")
 }

@@ -1,4 +1,5 @@
 import { site } from "./site";
+import { normalizeSummitThumbnailSource } from "./site-settings";
 import { injectSummitChrome } from "./summit-chrome";
 
 export const SUMMIT_STATUSES = [
@@ -33,6 +34,14 @@ export type SummitImage =
       [key: string]: unknown;
     };
 
+export type SummitGeoMetadata = {
+  region?: string;
+  placename?: string;
+  [key: string]: unknown;
+};
+
+export type SummitJsonLd = Record<string, unknown> | unknown[];
+
 export type SummitMetadata = {
   title?: string;
   description?: string;
@@ -60,6 +69,12 @@ export type SummitMetadata = {
     images?: string[];
     [key: string]: unknown;
   };
+  geo?: SummitGeoMetadata;
+  jsonLd?: SummitJsonLd;
+  country?: string;
+  startDate?: string;
+  endDate?: string;
+  thumbnailUrl?: string;
   [key: string]: unknown;
 };
 
@@ -104,6 +119,14 @@ const TOP_LEVEL_METADATA_KEYS = new Set([
   "alternates",
   "openGraph",
   "twitter",
+  "geo",
+  "geo.region",
+  "geo.placename",
+  "jsonLd",
+  "country",
+  "startDate",
+  "endDate",
+  "thumbnailUrl",
 ]);
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -243,6 +266,45 @@ function normalizeTwitter(
   return twitter as SummitMetadata["twitter"];
 }
 
+function normalizeGeoMetadata(
+  value: unknown,
+  legacyRegion: unknown,
+  legacyPlacename: unknown
+): SummitGeoMetadata | undefined {
+  const record = asRecord(value);
+  const geo: Record<string, unknown> = record ? { ...record } : {};
+  const region = cleanString(record?.region) ?? cleanString(legacyRegion);
+  const placename =
+    cleanString(record?.placename) ?? cleanString(legacyPlacename);
+
+  if (region) geo.region = region;
+  else delete geo.region;
+  if (placename) geo.placename = placename;
+  else delete geo.placename;
+
+  return Object.keys(geo).length ? (geo as SummitGeoMetadata) : undefined;
+}
+
+function normalizeJsonLdValue(value: unknown): SummitJsonLd | undefined {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return undefined;
+    try {
+      return normalizeJsonLdValue(JSON.parse(trimmed));
+    } catch {
+      return undefined;
+    }
+  }
+  if (Array.isArray(value)) {
+    const items = value.filter(
+      (item) => item !== null && typeof item === "object"
+    );
+    return items.length ? items : undefined;
+  }
+  const record = asRecord(value);
+  return record ?? undefined;
+}
+
 export function normalizeSummitMetadata(value: unknown): SummitMetadata {
   const record = asRecord(value);
   if (!record) return {};
@@ -259,6 +321,16 @@ export function normalizeSummitMetadata(value: unknown): SummitMetadata {
   const alternates = normalizeAlternates(record.alternates);
   const openGraph = normalizeOpenGraph(record.openGraph);
   const twitter = normalizeTwitter(record.twitter);
+  const geo = normalizeGeoMetadata(
+    record.geo,
+    record["geo.region"],
+    record["geo.placename"]
+  );
+  const jsonLd = normalizeJsonLdValue(record.jsonLd);
+  const country = cleanString(record.country);
+  const startDate = cleanString(record.startDate);
+  const endDate = cleanString(record.endDate);
+  const thumbnailUrl = normalizeSummitThumbnailSource(record.thumbnailUrl);
 
   if (title) metadata.title = title;
   if (description) metadata.description = description;
@@ -266,6 +338,12 @@ export function normalizeSummitMetadata(value: unknown): SummitMetadata {
   if (alternates) metadata.alternates = alternates;
   if (openGraph) metadata.openGraph = openGraph;
   if (twitter) metadata.twitter = twitter;
+  if (geo) metadata.geo = geo;
+  if (jsonLd) metadata.jsonLd = jsonLd;
+  if (country) metadata.country = country;
+  if (startDate) metadata.startDate = startDate;
+  if (endDate) metadata.endDate = endDate;
+  if (thumbnailUrl) metadata.thumbnailUrl = thumbnailUrl;
 
   return metadata;
 }
@@ -293,7 +371,8 @@ export function summitPath(slug: string): string {
 }
 
 export function getFirstSummitImage(
-  metadata: SummitMetadata
+  metadata: SummitMetadata,
+  fallbackThumbnailUrl?: string
 ): SummitImageDetails | null {
   const openGraphImages = metadata.openGraph?.images;
   const firstOpenGraphImage = Array.isArray(openGraphImages)
@@ -315,7 +394,13 @@ export function getFirstSummitImage(
 
   const twitterUrl = metadata.twitter?.images?.[0];
   const cleanedTwitterUrl = cleanString(twitterUrl);
-  return cleanedTwitterUrl ? { url: cleanedTwitterUrl } : null;
+  if (cleanedTwitterUrl) return { url: cleanedTwitterUrl };
+
+  const fallbackThumbnail = normalizeSummitThumbnailSource(fallbackThumbnailUrl);
+  if (fallbackThumbnail) return { url: fallbackThumbnail };
+
+  const thumbnailUrl = normalizeSummitThumbnailSource(metadata.thumbnailUrl);
+  return thumbnailUrl ? { url: thumbnailUrl } : null;
 }
 
 function escapeHtml(value: string): string {
@@ -343,6 +428,82 @@ function absoluteUrl(value: string): string {
   }
 }
 
+function escapeJsonLd(value: unknown): string {
+  const json = JSON.stringify(value);
+  return (json ?? "null")
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
+export type SummitRenderFallback = {
+  name: string;
+  slug: string;
+  globalThumbnailUrl?: string;
+};
+
+function buildDefaultSummitJsonLd(
+  metadata: SummitMetadata,
+  fallback: SummitRenderFallback
+): Record<string, unknown> {
+  const title = cleanString(metadata.title) || fallback.name;
+  const description = cleanString(metadata.description);
+  const canonical = absoluteUrl(
+    cleanString(metadata.alternates?.canonical) || summitPath(fallback.slug)
+  );
+  const image = getFirstSummitImage(metadata, fallback.globalThumbnailUrl);
+  const geo = metadata.geo;
+  const country = cleanString(metadata.country);
+
+  const jsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: title,
+    url: canonical,
+    organizer: {
+      "@type": "Organization",
+      name: site.name,
+      url: site.url,
+    },
+  };
+
+  if (description) jsonLd.description = description;
+  if (metadata.startDate) jsonLd.startDate = metadata.startDate;
+  if (metadata.endDate) jsonLd.endDate = metadata.endDate;
+  if (image) jsonLd.image = [absoluteUrl(image.url)];
+
+  if (geo?.placename || geo?.region || country) {
+    const address: Record<string, unknown> = {
+      "@type": "PostalAddress",
+    };
+    if (geo?.placename) address.addressLocality = geo.placename;
+    if (geo?.region) address.addressRegion = geo.region;
+    if (country) address.addressCountry = country;
+
+    const location: Record<string, unknown> = {
+      "@type": "Place",
+      address,
+    };
+    if (geo?.placename) location.name = geo.placename;
+    jsonLd.location = location;
+  }
+
+  return jsonLd;
+}
+
+function resolveSummitJsonLd(
+  metadata: SummitMetadata,
+  fallback: SummitRenderFallback
+): SummitJsonLd {
+  const custom = normalizeJsonLdValue(metadata.jsonLd);
+  if (custom) {
+    if (Array.isArray(custom)) return custom;
+    if ("@context" in custom) return custom;
+    return { "@context": "https://schema.org", ...custom };
+  }
+  return buildDefaultSummitJsonLd(metadata, fallback);
+}
+
 function stripManagedHeadTags(head: string): string {
   return head
     .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "")
@@ -351,14 +512,18 @@ function stripManagedHeadTags(head: string): string {
       ""
     )
     .replace(
-      /<meta\b[^>]*\b(?:name|property)\s*=\s*(?:"(?:description|keywords|og:[^"]+|twitter:[^"]+)"|'(?:description|keywords|og:[^']+|twitter:[^']+)')[^>]*\/?>/gi,
+      /<meta\b[^>]*\b(?:name|property)\s*=\s*(?:"(?:description|keywords|geo\.region|geo\.placename|og:[^"]+|twitter:[^"]+)"|'(?:description|keywords|geo\.region|geo\.placename|og:[^']+|twitter:[^']+)')[^>]*\/?>/gi,
+      ""
+    )
+    .replace(
+      /<script\b[^>]*\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)[^>]*>[\s\S]*?<\/script>/gi,
       ""
     );
 }
 
 function renderMetadataTags(
   metadata: SummitMetadata,
-  fallback: { name: string; slug: string }
+  fallback: SummitRenderFallback
 ): string {
   const title = cleanString(metadata.title) || fallback.name;
   const description = cleanString(metadata.description);
@@ -366,6 +531,8 @@ function renderMetadataTags(
   const canonical = absoluteUrl(
     cleanString(metadata.alternates?.canonical) || summitPath(fallback.slug)
   );
+  const geoRegion = cleanString(metadata.geo?.region);
+  const geoPlacename = cleanString(metadata.geo?.placename);
 
   const openGraph = metadata.openGraph ?? {};
   const openGraphTitle = cleanString(openGraph.title) || title;
@@ -377,7 +544,10 @@ function renderMetadataTags(
   const openGraphSiteName = cleanString(openGraph.siteName) || site.name;
   const openGraphLocale = cleanString(openGraph.locale) || site.locale;
   const openGraphType = cleanString(openGraph.type) || "website";
-  const openGraphImage = getFirstSummitImage(metadata);
+  const openGraphImage = getFirstSummitImage(
+    metadata,
+    fallback.globalThumbnailUrl
+  );
 
   const twitter = metadata.twitter ?? {};
   const twitterTitle = cleanString(twitter.title) || openGraphTitle;
@@ -405,6 +575,16 @@ function renderMetadataTags(
   if (keywords) {
     tags.push(
       `<meta name="keywords" content="${escapeHtml(keywords)}" />`
+    );
+  }
+  if (geoRegion) {
+    tags.push(
+      `<meta name="geo.region" content="${escapeHtml(geoRegion)}" />`
+    );
+  }
+  if (geoPlacename) {
+    tags.push(
+      `<meta name="geo.placename" content="${escapeHtml(geoPlacename)}" />`
     );
   }
 
@@ -474,13 +654,17 @@ function renderMetadataTags(
     );
   }
 
+  tags.push(
+    `<script type="application/ld+json">${escapeJsonLd(resolveSummitJsonLd(metadata, fallback))}</script>`
+  );
+
   return tags.join("\n    ");
 }
 
 function buildSummitDocument(
   pageHtml: string,
   metadataInput: unknown,
-  fallback: { name: string; slug: string }
+  fallback: SummitRenderFallback
 ): string {
   const metadata = normalizeSummitMetadata(metadataInput);
   const metadataTags = renderMetadataTags(metadata, fallback);
@@ -585,7 +769,7 @@ ${withMetadata.replace(/^\s*<!doctype[^>]*>\s*/i, "")}
 export function buildSummitHtml(
   pageHtml: string,
   metadataInput: unknown,
-  fallback: { name: string; slug: string }
+  fallback: SummitRenderFallback
 ): string {
   return injectSummitChrome(
     buildSummitDocument(pageHtml, metadataInput, fallback)

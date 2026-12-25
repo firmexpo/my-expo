@@ -7,12 +7,12 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type CSSProperties,
 } from "react";
 import styles from "./builder.module.css";
 import { CodeIcon } from "../components/AdminIcons";
-
-const MIN_FRAME_HEIGHT = 520;
-const MAX_FRAME_HEIGHT = 2600;
+import { injectPreviewCompatibilityStyles } from "../lib/page-preview";
+import { usePreviewTailwindCss } from "../lib/use-preview-tailwind";
 
 export type LiveEditKind = "text" | "link" | "image";
 
@@ -40,6 +40,8 @@ type HtmlPagePreviewProps = {
   html: string;
   title?: string;
   liveEdit?: boolean;
+  viewportWidth?: number;
+  strictSandbox?: boolean;
   onHtmlChange?: (html: string) => void;
   onSelectionChange?: (selection: LiveElementSelection | null) => void;
 };
@@ -177,6 +179,7 @@ function findEditableCandidates(doc: Document): Element[] {
   const candidates: Element[] = [];
 
   for (const element of Array.from(body.querySelectorAll("*"))) {
+    if (element.closest("[data-pb-preview-shim]")) continue;
     if (IGNORED_EDIT_TAGS.has(element.tagName.toUpperCase())) continue;
     if (!(element.textContent ?? "").trim()) continue;
     if (element.querySelector(BLOCK_ELEMENT_SELECTOR)) continue;
@@ -226,7 +229,8 @@ function resolveTarget(doc: Document, start: Element): SelectedElement | null {
   if (
     start === doc.body ||
     start === doc.documentElement ||
-    start === doc.head
+    start === doc.head ||
+    start.closest("[data-pb-preview-shim]")
   ) {
     return null;
   }
@@ -251,13 +255,15 @@ const HtmlPagePreview = forwardRef<
     html,
     title = "HTML page preview",
     liveEdit = false,
+    viewportWidth,
+    strictSandbox = false,
     onHtmlChange,
     onSelectionChange,
   },
   ref
 ) {
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const recordsRef = useRef<Map<string, EditableRecord>>(new Map());
   const selectedRef = useRef<SelectedElement | null>(null);
   const editingRef = useRef(false);
@@ -266,52 +272,20 @@ const HtmlPagePreview = forwardRef<
   const lastEmittedRef = useRef<string | null>(null);
   const fullDocumentRef = useRef(isFullDocument(html));
   const cleanupListenersRef = useRef<(() => void) | null>(null);
-  const growFrameRef = useRef<number | null>(null);
   const callbacksRef = useRef({ onHtmlChange, onSelectionChange });
   const liveEditRef = useRef(liveEdit);
 
-  const [docHtml, setDocHtml] = useState(html);
-  const [frameHeight, setFrameHeight] = useState(720);
   const trimmed = html.trim();
   const hasHtml = Boolean(trimmed);
+  const tailwindCss = usePreviewTailwindCss(hasHtml ? html : "");
+  const [docHtml, setDocHtml] = useState(() =>
+    injectPreviewCompatibilityStyles(html)
+  );
+  const [hostSize, setHostSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
     callbacksRef.current = { onHtmlChange, onSelectionChange };
   }, [onHtmlChange, onSelectionChange]);
-
-  const fitFrame = useCallback(() => {
-    const frame = frameRef.current;
-    const doc = frame?.contentDocument;
-    if (!frame || !doc) return;
-
-    const previousHeight = frame.style.height;
-    frame.style.height = "0px";
-    const contentHeight = Math.max(
-      doc.documentElement?.scrollHeight ?? 0,
-      doc.body?.scrollHeight ?? 0
-    );
-    frame.style.height = previousHeight;
-
-    if (contentHeight > 0) {
-      setFrameHeight(
-        Math.min(MAX_FRAME_HEIGHT, Math.max(MIN_FRAME_HEIGHT, contentHeight))
-      );
-    }
-  }, []);
-
-  const growFrame = useCallback(() => {
-    const doc = frameRef.current?.contentDocument;
-    if (!doc) return;
-    const contentHeight = Math.max(
-      doc.documentElement?.scrollHeight ?? 0,
-      doc.body?.scrollHeight ?? 0
-    );
-    if (contentHeight > 0) {
-      setFrameHeight((previous) =>
-        Math.min(MAX_FRAME_HEIGHT, Math.max(previous, contentHeight))
-      );
-    }
-  }, []);
 
   const selectElement = useCallback(
     (selection: SelectedElement | null) => {
@@ -363,8 +337,14 @@ const HtmlPagePreview = forwardRef<
       .querySelectorAll("[data-pb-live-selected]")
       .forEach((node) => node.removeAttribute("data-pb-live-selected"));
     clone
-      .querySelectorAll("[data-pb-live-style]")
+      .querySelectorAll(
+        "[data-pb-live-style], [data-pb-preview-style], [data-pb-preview-shim]"
+      )
       .forEach((node) => node.remove());
+    if (clone.classList.contains("gv-preview-givni")) {
+      clone.classList.remove("gv-preview-givni");
+      if (!clone.getAttribute("class")) clone.removeAttribute("class");
+    }
 
     if (!fullDocumentRef.current) {
       const body = clone.querySelector("body");
@@ -392,11 +372,6 @@ const HtmlPagePreview = forwardRef<
     (doc?: Document | null) => {
       cleanupListenersRef.current?.();
       cleanupListenersRef.current = null;
-
-      if (growFrameRef.current !== null) {
-        window.cancelAnimationFrame(growFrameRef.current);
-        growFrameRef.current = null;
-      }
 
       const activeDoc = doc ?? frameRef.current?.contentDocument ?? null;
       activeDoc
@@ -461,12 +436,6 @@ const HtmlPagePreview = forwardRef<
 
       const onInput = () => {
         emitCurrentHtml();
-        if (growFrameRef.current === null) {
-          growFrameRef.current = window.requestAnimationFrame(() => {
-            growFrameRef.current = null;
-            growFrame();
-          });
-        }
       };
 
       const onClick = (event: Event) => {
@@ -512,10 +481,6 @@ const HtmlPagePreview = forwardRef<
         event.preventDefault();
       };
 
-      const onResourceLoad = () => {
-        growFrame();
-      };
-
       doc.addEventListener("input", onInput, true);
       doc.addEventListener("click", onClick, true);
       doc.addEventListener("focusin", onFocusIn, true);
@@ -524,7 +489,6 @@ const HtmlPagePreview = forwardRef<
       doc.addEventListener("dragstart", onPrevent, true);
       doc.addEventListener("drop", onPrevent, true);
       doc.addEventListener("submit", onPrevent, true);
-      doc.addEventListener("load", onResourceLoad, true);
 
       cleanupListenersRef.current = () => {
         doc.removeEventListener("input", onInput, true);
@@ -535,10 +499,9 @@ const HtmlPagePreview = forwardRef<
         doc.removeEventListener("dragstart", onPrevent, true);
         doc.removeEventListener("drop", onPrevent, true);
         doc.removeEventListener("submit", onPrevent, true);
-        doc.removeEventListener("load", onResourceLoad, true);
       };
     },
-    [emitCurrentHtml, growFrame, selectElement, teardownLiveEditing]
+    [emitCurrentHtml, selectElement, teardownLiveEditing]
   );
 
   const updateSelected = useCallback(
@@ -567,14 +530,8 @@ const HtmlPagePreview = forwardRef<
         selectionFor(element, kind)
       );
       emitCurrentHtml();
-      if (growFrameRef.current === null) {
-        growFrameRef.current = window.requestAnimationFrame(() => {
-          growFrameRef.current = null;
-          growFrame();
-        });
-      }
     },
-    [emitCurrentHtml, growFrame]
+    [emitCurrentHtml]
   );
 
   useImperativeHandle(
@@ -594,8 +551,8 @@ const HtmlPagePreview = forwardRef<
     if (html === lastEmittedRef.current) return;
     lastEmittedRef.current = null;
     fullDocumentRef.current = isFullDocument(html);
-    setDocHtml(html);
-  }, [html]);
+    setDocHtml(injectPreviewCompatibilityStyles(html, tailwindCss));
+  }, [html, tailwindCss]);
 
   useEffect(() => {
     liveEditRef.current = liveEdit;
@@ -615,31 +572,35 @@ const HtmlPagePreview = forwardRef<
     return () => {
       cleanupListenersRef.current?.();
       cleanupListenersRef.current = null;
-      if (growFrameRef.current !== null) {
-        window.cancelAnimationFrame(growFrameRef.current);
-        growFrameRef.current = null;
-      }
     };
   }, []);
 
   useEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap || !hasHtml || typeof ResizeObserver === "undefined") return;
+    const host = hostRef.current;
+    if (!host) return;
 
-    let lastWidth = wrap.clientWidth;
-    const observer = new ResizeObserver(() => {
-      const width = wrap.clientWidth;
-      if (!width || width === lastWidth) return;
-      lastWidth = width;
-      fitFrame();
-    });
+    const measure = () => {
+      const width = Math.round(host.clientWidth);
+      const height = Math.round(host.clientHeight);
+      setHostSize((previous) =>
+        previous.width === width && previous.height === height
+          ? previous
+          : { width, height }
+      );
+    };
 
-    observer.observe(wrap);
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(host);
     return () => observer.disconnect();
-  }, [fitFrame, hasHtml]);
+  }, [hasHtml]);
 
   function handleFrameLoad() {
-    fitFrame();
     const doc = frameRef.current?.contentDocument;
     if (!doc) return;
 
@@ -663,17 +624,41 @@ const HtmlPagePreview = forwardRef<
     );
   }
 
+  const scale =
+    viewportWidth && hostSize.width > 0
+      ? Math.min(1, hostSize.width / viewportWidth)
+      : 1;
+  const visualWidth = viewportWidth
+    ? Math.min(viewportWidth, hostSize.width || viewportWidth)
+    : undefined;
+  const frameStyle: CSSProperties = viewportWidth
+    ? {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: `${viewportWidth}px`,
+        height: `${hostSize.height > 0 ? hostSize.height / scale : 720}px`,
+        transform: scale !== 1 ? `scale(${scale})` : undefined,
+        transformOrigin: "top left",
+      }
+    : { width: "100%", height: "100%" };
+  const wrapStyle: CSSProperties | undefined = viewportWidth
+    ? { width: `${visualWidth ?? viewportWidth}px`, height: "100%" }
+    : undefined;
+
   return (
-    <div ref={wrapRef} className={styles.htmlFrameWrap}>
-      <iframe
-        ref={frameRef}
-        className={styles.htmlFrame}
-        style={{ height: frameHeight }}
-        srcDoc={docHtml}
-        sandbox="allow-same-origin"
-        title={title}
-        onLoad={handleFrameLoad}
-      />
+    <div ref={hostRef} className={styles.htmlFrameHost}>
+      <div className={styles.htmlFrameWrap} style={wrapStyle}>
+        <iframe
+          ref={frameRef}
+          className={styles.htmlFrame}
+          style={frameStyle}
+          srcDoc={docHtml}
+          sandbox={strictSandbox ? "" : "allow-same-origin"}
+          title={title}
+          onLoad={handleFrameLoad}
+        />
+      </div>
     </div>
   );
 });

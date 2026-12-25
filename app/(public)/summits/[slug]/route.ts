@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicSummitPage } from "@/app/lib/summit-service";
+import { getGlobalThumbnailUrl } from "@/app/lib/site-settings-service";
 import { injectGoogleTagManagerHtml } from "@/lib/google-tag-manager";
 import { buildSummitHtml, isValidSummitSlug } from "@/lib/summits";
 
@@ -23,10 +24,18 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       return new NextResponse("Not found", { status: 404 });
     }
 
+    let globalThumbnailUrl = "";
+    try {
+      globalThumbnailUrl = await getGlobalThumbnailUrl();
+    } catch (error) {
+      console.error("Failed to load global thumbnail:", error);
+    }
+
     const html = injectGoogleTagManagerHtml(
       buildSummitHtml(summit.pageHtml, summit.metadata, {
         name: summit.name,
         slug: summit.slug,
+        globalThumbnailUrl,
       })
     );
 

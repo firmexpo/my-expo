@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublicSummits } from "@/app/lib/summit-service";
+import { getGlobalThumbnailUrl } from "@/app/lib/site-settings-service";
 import Stage from "@/components/Stage";
 import Footer, { FooterSize } from "@/components/generated/Footer";
 import { MobileFooter } from "@/components/responsive/MobileSections";
@@ -70,54 +71,76 @@ const upcomingSummits = [
 const indexDescription =
   "Index of upcoming business summits from FirmExpo: MBP 2026 Bangkok (21–22 Dec 2026), Vibrant Gujarat Global Summit 2027 (10–12 Jan 2027), and Web Summit Qatar 2027 (31 Jan–3 Feb 2027).";
 
-export const metadata: Metadata = {
-  title: "Business Summits",
-  description: indexDescription,
-  keywords: [
-    "business summits",
-    "upcoming business summits",
-    "business conferences 2026",
-    "business conferences 2027",
-    "MBP 2026",
-    "Bangkok management conference",
-    "Vibrant Gujarat Global Summit 2027",
-    "VGGS 2027",
-    "Gandhinagar global summit",
-    "Mahatma Mandir summit",
-    "Web Summit Qatar 2027",
-    "Web Summit Doha 2027",
-    "Doha tech conference",
-    "DECC Doha summit",
-    "management and business practices",
-    "international business conference",
-  ],
-  alternates: {
-    canonical: "/summits",
-  },
-  openGraph: {
-    type: "website",
-    siteName: site.name,
-    title: "Upcoming Business Summits — 2026 & 2027",
+export async function generateMetadata(): Promise<Metadata> {
+  let globalThumbnailUrl = "";
+  try {
+    globalThumbnailUrl = await getGlobalThumbnailUrl();
+  } catch (error) {
+    console.error("Failed to load global thumbnail:", error);
+  }
+
+  const images = globalThumbnailUrl
+    ? [{ url: globalThumbnailUrl, alt: "FirmExpo summit thumbnail" }]
+    : undefined;
+
+  return {
+    title: "Business Summits",
     description: indexDescription,
-    url: "/summits",
-    locale: site.locale,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Upcoming Business Summits — 2026 & 2027",
-    description: indexDescription,
-    site: site.twitterHandle,
-    creator: site.twitterHandle,
-  },
-};
+    keywords: [
+      "business summits",
+      "upcoming business summits",
+      "business conferences 2026",
+      "business conferences 2027",
+      "MBP 2026",
+      "Bangkok management conference",
+      "Vibrant Gujarat Global Summit 2027",
+      "VGGS 2027",
+      "Gandhinagar global summit",
+      "Mahatma Mandir summit",
+      "Web Summit Qatar 2027",
+      "Web Summit Doha 2027",
+      "Doha tech conference",
+      "DECC Doha summit",
+      "management and business practices",
+      "international business conference",
+    ],
+    alternates: {
+      canonical: "/summits",
+    },
+    openGraph: {
+      type: "website",
+      siteName: site.name,
+      title: "Upcoming Business Summits — 2026 & 2027",
+      description: indexDescription,
+      url: "/summits",
+      locale: site.locale,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Upcoming Business Summits — 2026 & 2027",
+      description: indexDescription,
+      site: site.twitterHandle,
+      creator: site.twitterHandle,
+      images,
+    },
+  };
+}
 
 export default async function SummitsPage() {
   let publishedSummits: SummitRecord[] = [];
+  let globalThumbnailUrl = "";
 
   try {
     publishedSummits = await getPublicSummits();
   } catch (error) {
     console.error("Failed to load published summits:", error);
+  }
+
+  try {
+    globalThumbnailUrl = await getGlobalThumbnailUrl();
+  } catch (error) {
+    console.error("Failed to load global thumbnail:", error);
   }
 
   const listedSummits = [
@@ -366,7 +389,10 @@ export default async function SummitsPage() {
               <div className={styles.summitIndexGrid}>
                 {publishedSummits.map((summit) => {
                   const href = summitPath(summit.slug);
-                  const image = getFirstSummitImage(summit.metadata);
+                  const image = getFirstSummitImage(
+                    summit.metadata,
+                    globalThumbnailUrl
+                  );
                   const imageUrl = image?.url || "/svg/hero-4.svg";
                   const description =
                     summit.metadata.description ||

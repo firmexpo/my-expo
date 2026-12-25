@@ -61,10 +61,25 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const existing = await prisma.pageBuilderPage.findUnique({
       where: { id },
-      select: { id: true, mode: true },
+      select: {
+        id: true,
+        mode: true,
+        _count: { select: { summits: true } },
+      },
     });
     if (!existing || existing.mode !== PrismaPageBuilderMode.HTML) {
       return notFoundResponse();
+    }
+
+    if (parsed.data !== "enabled" && existing._count.summits > 0) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "This page is linked to a summit and must stay enabled. Reassign or delete the summit first.",
+        },
+        { status: 409 }
+      );
     }
 
     const now = new Date();
@@ -75,11 +90,14 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         updatedById: session.user.id,
         updatedAt: now,
       },
+      include: {
+        _count: { select: { summits: true } },
+      },
     });
 
     return NextResponse.json({
       ok: true,
-      data: serializePageBuilderRow(row),
+      data: serializePageBuilderRow(row, row._count.summits),
     });
   } catch (error) {
     console.error("Failed to update page builder status:", error);

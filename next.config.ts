@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["@tailwindcss/node", "lightningcss"],
   async headers() {
     return [
       {

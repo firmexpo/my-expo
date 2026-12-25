@@ -1,4 +1,8 @@
-import { PageBuilderMode as PrismaPageBuilderMode, Prisma } from "@prisma/client";
+import {
+  PageBuilderMode as PrismaPageBuilderMode,
+  PageBuilderStatus as PrismaPageBuilderStatus,
+  Prisma,
+} from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/app/lib/auth";
 import {
@@ -33,9 +37,13 @@ function metadataForDb(metadata: SummitMetadata): Prisma.InputJsonValue {
 async function validatePage(pageId: string): Promise<boolean> {
   const page = await prisma.pageBuilderPage.findUnique({
     where: { id: pageId },
-    select: { mode: true },
+    select: { mode: true, status: true },
   });
-  return Boolean(page && page.mode === PrismaPageBuilderMode.HTML);
+  return Boolean(
+    page &&
+      page.mode === PrismaPageBuilderMode.HTML &&
+      page.status === PrismaPageBuilderStatus.ENABLED
+  );
 }
 
 export async function GET() {
@@ -98,7 +106,10 @@ export async function POST(request: NextRequest) {
   try {
     if (!(await validatePage(pageId))) {
       return NextResponse.json(
-        { ok: false, error: "Choose an HTML page from the page builder." },
+        {
+          ok: false,
+          error: "Choose an enabled HTML page from the page builder.",
+        },
         { status: 400 }
       );
     }

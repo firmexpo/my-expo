@@ -9,6 +9,7 @@ export type PageStatus = "draft" | "disabled" | "enabled";
 
 export type PageBuilderRecord = TemplateDocument & {
   status: PageStatus;
+  linkedSummitCount?: number;
 };
 
 export const SAMPLE_HTML_PAGE = `<!doctype html>
