@@ -48,6 +48,7 @@ function dealerData(input: DealerInputData) {
     companyName: input.companyName,
     status: dealerStatusToDb(input.status),
     supplyRange: dealerSupplyRangeToDb(input.supplyRange),
+    supplyRegions: jsonForDb(input.supplyRegions),
     contactName: input.contactName,
     contactRole: input.contactRole,
     email: input.email,

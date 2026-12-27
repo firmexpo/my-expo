@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
   const { page, pageSize } = parsed.data;
   const where = {
     mode: PrismaPageBuilderMode.HTML,
-    ...(q ? { name: { contains: q } } : {}),
+    ...(q ? { name: { contains: q, mode: "insensitive" as const } } : {}),
   };
 
   try {

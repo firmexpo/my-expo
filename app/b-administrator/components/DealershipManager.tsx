@@ -18,7 +18,9 @@ import { deleteDealer, fetchDealers } from "../lib/dealer-api";
 import {
   DEALER_STATUS_LABELS,
   DEALER_SUPPLY_RANGE_LABELS,
+  DEALER_SUPPLY_REGION_LABELS,
   DEALER_VISIBILITY_FIELDS,
+  dealerProfilePath,
   type DealerRecord,
   type DealerStatus,
 } from "@/lib/dealers";
@@ -52,6 +54,17 @@ function visibleFieldCount(dealer: DealerRecord): number {
   return DEALER_VISIBILITY_FIELDS.filter(
     (field) => dealer.visibility[field]
   ).length;
+}
+
+function supplyRangeSummary(dealer: DealerRecord): string {
+  const label = DEALER_SUPPLY_RANGE_LABELS[dealer.supplyRange];
+  if (dealer.supplyRange !== "selected_region" || !dealer.supplyRegions.length) {
+    return label;
+  }
+  const regions = dealer.supplyRegions
+    .map((region) => DEALER_SUPPLY_REGION_LABELS[region])
+    .join(", ");
+  return `${label}: ${regions}`;
 }
 
 export default function DealershipManager() {
@@ -292,8 +305,7 @@ export default function DealershipManager() {
                             {record.categories.length === 1
                               ? "specialty"
                               : "specialties"}{" "}
-                            · Supply:{" "}
-                            {DEALER_SUPPLY_RANGE_LABELS[record.supplyRange]}
+                            · Supply: {supplyRangeSummary(record)}
                           </span>
                         </div>
                       </td>
@@ -340,7 +352,7 @@ export default function DealershipManager() {
                           </button>
                           {record.status === "public" ? (
                             <Link
-                              href={`/dealerships#dealer-${record.id}`}
+                              href={dealerProfilePath(record)}
                               target="_blank"
                               rel="noreferrer"
                               className={styles.pbAction}

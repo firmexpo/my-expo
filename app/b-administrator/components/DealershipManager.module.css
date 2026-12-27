@@ -34,6 +34,80 @@
   grid-column: 1 / -1;
 }
 
+.regionPicker {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 10px;
+  border: 1px solid var(--a-line);
+  border-radius: 9px;
+  background: var(--a-panel);
+}
+
+.regionPicker legend {
+  padding: 0 5px;
+  color: var(--a-ink);
+  font-family: var(--a-ui);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.regionGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px;
+}
+
+.regionOption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid var(--a-line);
+  border-radius: 7px;
+  background: var(--a-panel-2);
+  color: var(--a-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    color 0.16s ease;
+}
+
+.regionOption:hover {
+  border-color: var(--a-accent);
+  color: var(--a-ink);
+}
+
+.regionOption:focus-within {
+  outline: 2px solid var(--a-accent);
+  outline-offset: 2px;
+}
+
+.regionOption input {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--a-success);
+  cursor: pointer;
+}
+
+.regionOptionChecked {
+  border-color: rgba(31, 122, 77, 0.34);
+  background: rgba(31, 122, 77, 0.08);
+  color: var(--a-ink);
+}
+
 .field {
   display: grid;
   align-content: start;

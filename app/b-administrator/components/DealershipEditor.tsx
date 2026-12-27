@@ -16,16 +16,20 @@ import {
   DEALER_SAMPLE_INPUT,
   DEALER_SUPPLY_RANGES,
   DEALER_SUPPLY_RANGE_LABELS,
+  DEALER_SUPPLY_REGIONS,
+  DEALER_SUPPLY_REGION_LABELS,
   DEALER_VISIBILITY_FIELDS,
   DEALER_VISIBILITY_LABELS,
   cleanDealerList,
   defaultDealerVisibility,
+  normalizeDealerSupplyRegions,
   normalizeDealerVisibility,
   toPublicDealer,
   type DealerInput,
   type DealerRecord,
   type DealerStatus,
   type DealerSupplyRange,
+  type DealerSupplyRegion,
   type DealerVisibility,
   type DealerVisibilityField,
 } from "@/lib/dealers";
@@ -36,6 +40,7 @@ type DealerFormState = {
   companyName: string;
   status: DealerStatus;
   supplyRange: DealerSupplyRange;
+  supplyRegions: DealerSupplyRegion[];
   contactName: string;
   contactRole: string;
   email: string;
@@ -57,6 +62,7 @@ function emptyForm(): DealerFormState {
     companyName: "",
     status: "draft",
     supplyRange: "worldwide",
+    supplyRegions: [],
     contactName: "",
     contactRole: "",
     email: "",
@@ -79,6 +85,7 @@ function formFromRecord(dealer: DealerRecord): DealerFormState {
     companyName: dealer.companyName,
     status: dealer.status,
     supplyRange: dealer.supplyRange,
+    supplyRegions: normalizeDealerSupplyRegions(dealer.supplyRegions),
     contactName: dealer.contactName,
     contactRole: dealer.contactRole,
     email: dealer.email,
@@ -102,6 +109,7 @@ function formFromSample(): DealerFormState {
     companyName: sample.companyName,
     status: sample.status,
     supplyRange: sample.supplyRange,
+    supplyRegions: sample.supplyRegions,
     contactName: sample.contactName,
     contactRole: sample.contactRole,
     email: sample.email,
@@ -212,6 +220,21 @@ export default function DealershipEditor({
     if (error) setError("");
   }
 
+  function toggleSupplyRegion(region: DealerSupplyRegion, checked: boolean) {
+    setForm((current) => {
+      const selected = new Set(current.supplyRegions);
+      if (checked) selected.add(region);
+      else selected.delete(region);
+      return {
+        ...current,
+        supplyRegions: DEALER_SUPPLY_REGIONS.filter((item) =>
+          selected.has(item),
+        ),
+      };
+    });
+    if (error) setError("");
+  }
+
   function showAllFields() {
     setForm((current) => ({
       ...current,
@@ -257,6 +280,7 @@ export default function DealershipEditor({
       companyName: form.companyName,
       status: form.status,
       supplyRange: form.supplyRange,
+      supplyRegions: form.supplyRegions,
       contactName: form.contactName,
       contactRole: form.contactRole,
       email: form.email,
@@ -282,6 +306,8 @@ export default function DealershipEditor({
       companyName: form.companyName.trim(),
       status: form.status,
       supplyRange: form.supplyRange,
+      supplyRegions:
+        form.supplyRange === "selected_region" ? form.supplyRegions : [],
       contactName: form.contactName.trim(),
       contactRole: form.contactRole.trim(),
       email: form.email.trim(),
@@ -308,6 +334,13 @@ export default function DealershipEditor({
     }
     if (parsedBrands.length === 0) {
       setError("Add at least one company or brand the dealer represents.");
+      return;
+    }
+    if (
+      form.supplyRange === "selected_region" &&
+      form.supplyRegions.length === 0
+    ) {
+      setError("Select at least one region the dealer operates in.");
       return;
     }
 
@@ -486,6 +519,43 @@ export default function DealershipEditor({
                   Choose whether the dealer supplies customers worldwide or in
                   selected regions.
                 </span>
+                {form.supplyRange === "selected_region" ? (
+                  <fieldset className={dealerStyles.regionPicker}>
+                    <legend>Regions served</legend>
+                    <div className={dealerStyles.regionGrid}>
+                      {DEALER_SUPPLY_REGIONS.map((region) => {
+                        const checked = form.supplyRegions.includes(region);
+                        return (
+                          <label
+                            key={region}
+                            className={`${dealerStyles.regionOption} ${
+                              checked ? dealerStyles.regionOptionChecked : ""
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              name="dealer-supply-regions"
+                              value={region}
+                              checked={checked}
+                              onChange={(event) =>
+                                toggleSupplyRegion(
+                                  region,
+                                  event.target.checked,
+                                )
+                              }
+                              disabled={saving}
+                            />
+                            <span>{DEALER_SUPPLY_REGION_LABELS[region]}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <span className={styles.summitFieldHint}>
+                      Select at least one region. These appear with the supply
+                      range when it is shown publicly.
+                    </span>
+                  </fieldset>
+                ) : null}
               </div>
 
               <div className={dealerStyles.field}>

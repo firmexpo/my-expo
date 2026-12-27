@@ -3,9 +3,11 @@ import {
   DEALER_LIMITS,
   DEALER_STATUSES,
   DEALER_SUPPLY_RANGES,
+  DEALER_SUPPLY_REGIONS,
   cleanDealerList,
   isValidDealerEmail,
   isValidDealerUrl,
+  normalizeDealerSupplyRegions,
   normalizeDealerVisibility,
   normalizeDealerWebsite,
 } from "@/lib/dealers";
@@ -55,50 +57,76 @@ const listField = (
     );
 };
 
-export const dealerInputSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Add a dealer name.")
-    .max(
-      DEALER_LIMITS.name,
-      `Dealer name must be ${DEALER_LIMITS.name} characters or fewer.`
+export const dealerInputSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Add a dealer name.")
+      .max(
+        DEALER_LIMITS.name,
+        `Dealer name must be ${DEALER_LIMITS.name} characters or fewer.`
+      ),
+    companyName: optionalText("Company name", DEALER_LIMITS.companyName),
+    status: z.enum(DEALER_STATUSES).default("draft"),
+    supplyRange: z.enum(DEALER_SUPPLY_RANGES).default("worldwide"),
+    supplyRegions: z
+      .array(z.enum(DEALER_SUPPLY_REGIONS))
+      .max(
+        DEALER_SUPPLY_REGIONS.length,
+        `Select up to ${DEALER_SUPPLY_REGIONS.length} operating regions.`
+      )
+      .default([])
+      .transform(normalizeDealerSupplyRegions),
+    contactName: optionalText("Contact person", DEALER_LIMITS.contactName),
+    contactRole: optionalText("Role / title", DEALER_LIMITS.contactRole),
+    email: optionalText("Email", DEALER_LIMITS.email)
+      .refine(isValidDealerEmail, "Enter a valid email address.")
+      .transform((value) => value.toLowerCase()),
+    phone: optionalText("Phone / WhatsApp", DEALER_LIMITS.phone),
+    website: optionalUrl("Website", DEALER_LIMITS.website),
+    address: optionalText("Address", DEALER_LIMITS.address),
+    description: optionalText("Description", DEALER_LIMITS.description),
+    brands: listField(
+      "Companies represented",
+      DEALER_LIMITS.maxBrands,
+      DEALER_LIMITS.brandLength,
+      1
     ),
-  companyName: optionalText("Company name", DEALER_LIMITS.companyName),
-  status: z.enum(DEALER_STATUSES).default("draft"),
-  supplyRange: z.enum(DEALER_SUPPLY_RANGES).default("worldwide"),
-  contactName: optionalText("Contact person", DEALER_LIMITS.contactName),
-  contactRole: optionalText("Role / title", DEALER_LIMITS.contactRole),
-  email: optionalText("Email", DEALER_LIMITS.email)
-    .refine(isValidDealerEmail, "Enter a valid email address.")
-    .transform((value) => value.toLowerCase()),
-  phone: optionalText("Phone / WhatsApp", DEALER_LIMITS.phone),
-  website: optionalUrl("Website", DEALER_LIMITS.website),
-  address: optionalText("Address", DEALER_LIMITS.address),
-  description: optionalText("Description", DEALER_LIMITS.description),
-  brands: listField(
-    "Companies represented",
-    DEALER_LIMITS.maxBrands,
-    DEALER_LIMITS.brandLength,
-    1
-  ),
-  categories: listField(
-    "Specialties",
-    DEALER_LIMITS.maxCategories,
-    DEALER_LIMITS.categoryLength
-  ),
-  highlights: listField(
-    "Highlights",
-    DEALER_LIMITS.maxHighlights,
-    DEALER_LIMITS.highlightLength
-  ),
-  logoUrl: optionalUrl("Logo URL", DEALER_LIMITS.logoUrl),
-  coverImageUrl: optionalUrl("Cover image URL", DEALER_LIMITS.coverImageUrl),
-  visibility: z
-    .record(z.string(), z.boolean())
-    .default({})
-    .transform(normalizeDealerVisibility),
-});
+    categories: listField(
+      "Specialties",
+      DEALER_LIMITS.maxCategories,
+      DEALER_LIMITS.categoryLength
+    ),
+    highlights: listField(
+      "Highlights",
+      DEALER_LIMITS.maxHighlights,
+      DEALER_LIMITS.highlightLength
+    ),
+    logoUrl: optionalUrl("Logo URL", DEALER_LIMITS.logoUrl),
+    coverImageUrl: optionalUrl("Cover image URL", DEALER_LIMITS.coverImageUrl),
+    visibility: z
+      .record(z.string(), z.boolean())
+      .default({})
+      .transform(normalizeDealerVisibility),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.supplyRange === "selected_region" &&
+      data.supplyRegions.length === 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["supplyRegions"],
+        message: "Select at least one region the dealer operates in.",
+      });
+    }
+  })
+  .transform((data) => ({
+    ...data,
+    supplyRegions:
+      data.supplyRange === "selected_region" ? data.supplyRegions : [],
+  }));
 
 export type DealerInputData = z.infer<typeof dealerInputSchema>;
 

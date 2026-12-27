@@ -16,6 +16,30 @@ export const DEALER_SUPPLY_RANGE_LABELS: Record<DealerSupplyRange, string> = {
   selected_region: "Selected region",
 };
 
+export const DEALER_SUPPLY_REGIONS = [
+  "africa",
+  "asia",
+  "europe",
+  "middle_east",
+  "north_america",
+  "central_america_caribbean",
+  "south_america",
+  "oceania",
+] as const;
+
+export type DealerSupplyRegion = (typeof DEALER_SUPPLY_REGIONS)[number];
+
+export const DEALER_SUPPLY_REGION_LABELS: Record<DealerSupplyRegion, string> = {
+  africa: "Africa",
+  asia: "Asia",
+  europe: "Europe",
+  middle_east: "Middle East",
+  north_america: "North America",
+  central_america_caribbean: "Central America & Caribbean",
+  south_america: "South America",
+  oceania: "Oceania",
+};
+
 export const DEALER_VISIBILITY_FIELDS = [
   "companyName",
   "supplyRange",
@@ -84,6 +108,7 @@ export type DealerRecord = {
   companyName: string;
   status: DealerStatus;
   supplyRange: DealerSupplyRange;
+  supplyRegions: DealerSupplyRegion[];
   contactName: string;
   contactRole: string;
   email: string;
@@ -106,6 +131,7 @@ export type DealerInput = {
   companyName: string;
   status: DealerStatus;
   supplyRange: DealerSupplyRange;
+  supplyRegions: DealerSupplyRegion[];
   contactName: string;
   contactRole: string;
   email: string;
@@ -126,6 +152,7 @@ export type PublicDealer = {
   name: string;
   companyName?: string;
   supplyRange?: DealerSupplyRange;
+  supplyRegions?: DealerSupplyRegion[];
   contactName?: string;
   contactRole?: string;
   email?: string;
@@ -186,6 +213,16 @@ export function normalizeDealerSupplyRange(value: unknown): DealerSupplyRange {
     : "worldwide";
 }
 
+export function normalizeDealerSupplyRegions(
+  value: unknown
+): DealerSupplyRegion[] {
+  if (!Array.isArray(value)) return [];
+  const selected = new Set(
+    value.filter((item): item is string => typeof item === "string")
+  );
+  return DEALER_SUPPLY_REGIONS.filter((region) => selected.has(region));
+}
+
 export function defaultDealerVisibility(): DealerVisibility {
   const visibility = {} as DealerVisibility;
   for (const field of DEALER_VISIBILITY_FIELDS) {
@@ -239,8 +276,18 @@ export function isValidDealerEmail(value: string): boolean {
 }
 
 export function normalizeDealerRecordFields(
-  record: Partial<DealerRecord> & { id: string; name: string }
+  record: Partial<Omit<DealerRecord, "supplyRegions">> & {
+    id: string;
+    name: string;
+    supplyRegions?: unknown;
+  }
 ): DealerRecord {
+  const supplyRange = normalizeDealerSupplyRange(record.supplyRange);
+  const supplyRegions =
+    supplyRange === "selected_region"
+      ? normalizeDealerSupplyRegions(record.supplyRegions)
+      : [];
+
   return {
     id: record.id,
     name: cleanDealerText(record.name, DEALER_LIMITS.name),
@@ -249,7 +296,8 @@ export function normalizeDealerRecordFields(
       DEALER_LIMITS.companyName
     ),
     status: record.status === "public" ? "public" : "draft",
-    supplyRange: normalizeDealerSupplyRange(record.supplyRange),
+    supplyRange,
+    supplyRegions,
     contactName: cleanDealerText(
       record.contactName,
       DEALER_LIMITS.contactName
@@ -302,6 +350,12 @@ export function toPublicDealer(record: DealerRecord): PublicDealer {
   }
   if (visibility.supplyRange) {
     dealer.supplyRange = normalized.supplyRange;
+    if (
+      normalized.supplyRange === "selected_region" &&
+      normalized.supplyRegions.length
+    ) {
+      dealer.supplyRegions = normalized.supplyRegions;
+    }
   }
   if (visibility.contactName && normalized.contactName) {
     dealer.contactName = normalized.contactName;
@@ -357,11 +411,46 @@ export function dealerInitials(name: string): string {
   return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
 }
 
+function dealerNameSlug(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+}
+
+export function dealerProfileSlug(
+  dealer: Pick<PublicDealer, "id" | "name">
+): string {
+  return `${dealerNameSlug(dealer.name) || "dealer"}-${dealer.id}`;
+}
+
+export function dealerProfilePath(
+  dealer: Pick<PublicDealer, "id" | "name">
+): string {
+  return `/dealerships/${dealerProfileSlug(dealer)}`;
+}
+
+export function dealerIdFromProfileSlug(slug: string): string {
+  const trimmed = slug.trim();
+  if (!trimmed || trimmed.length > 300) return "";
+  const hyphen = trimmed.lastIndexOf("-");
+  const candidate = hyphen >= 0 ? trimmed.slice(hyphen + 1) : trimmed;
+  return /^[a-z0-9]+$/i.test(candidate) && candidate.length <= 191
+    ? candidate
+    : "";
+}
+
 export const DEALER_SAMPLE_INPUT: DealerInput = {
   name: "ViboCNC",
   companyName: "Kunshan Vibocnc Automation Equipment Co., Ltd.",
   status: "draft",
   supplyRange: "worldwide",
+  supplyRegions: [],
   contactName: "Calara Xu",
   contactRole: "Sales",
   email: "calara@vibocnc.com",

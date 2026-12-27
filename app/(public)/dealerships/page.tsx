@@ -1,31 +1,43 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { getPublicDealers } from "@/app/lib/dealer-service";
 import Stage from "@/components/Stage";
 import Footer, { FooterSize } from "@/components/generated/Footer";
 import { MobileFooter } from "@/components/responsive/MobileSections";
-import { toPublicDealer, type PublicDealer } from "@/lib/dealers";
+import {
+  dealerProfilePath,
+  toPublicDealer,
+  type PublicDealer,
+} from "@/lib/dealers";
+import {
+  DEALERSHIP_FAQS,
+  DEALERSHIPS_SEO_DESCRIPTION,
+  DEALERSHIPS_SEO_TITLE,
+  buildDealershipsJsonLd,
+  serializeJsonLd,
+} from "@/lib/dealership-seo";
 import { site } from "@/lib/site";
 import DealerDirectory from "./DealerDirectory";
 import styles from "./dealerships.module.css";
 
 export const dynamic = "force-dynamic";
 
-const directoryDescription =
-  "Browse the FirmExpo dealership directory to find manufacturing dealers and industrial suppliers, the companies and brands they represent, and how to get in touch.";
+const socialTitle = `${DEALERSHIPS_SEO_TITLE} — FirmExpo`;
 
 export const metadata: Metadata = {
-  title: "Dealerships & Industrial Suppliers",
-  description: directoryDescription,
+  title: DEALERSHIPS_SEO_TITLE,
+  description: DEALERSHIPS_SEO_DESCRIPTION,
   keywords: [
-    "dealership directory",
+    "industrial dealers directory",
+    "industrial suppliers directory",
     "manufacturing dealers",
-    "industrial suppliers",
     "industrial automation dealers",
+    "industrial equipment suppliers",
     "CNC machine dealers",
-    "distributor directory",
-    "B2B dealer network",
-    "FirmExpo dealers",
+    "industrial distributor directory",
+    "B2B supplier directory",
+    "FirmExpo dealerships",
   ],
   alternates: {
     canonical: "/dealerships",
@@ -33,17 +45,28 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: site.name,
-    title: "Dealerships & Industrial Suppliers — FirmExpo",
-    description: directoryDescription,
+    title: socialTitle,
+    description: DEALERSHIPS_SEO_DESCRIPTION,
     url: "/dealerships",
     locale: site.locale,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Dealerships & Industrial Suppliers — FirmExpo",
-    description: directoryDescription,
+    title: socialTitle,
+    description: DEALERSHIPS_SEO_DESCRIPTION,
     site: site.twitterHandle,
     creator: site.twitterHandle,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
 };
 
@@ -53,10 +76,19 @@ function formatCount(value: number): string {
 
 export default async function DealershipsPage() {
   let publicDealers: PublicDealer[] = [];
+  let lastModified: string | undefined;
 
   try {
     const records = await getPublicDealers();
     publicDealers = records.map((record) => toPublicDealer(record));
+    lastModified = records.reduce<string | undefined>((latest, record) => {
+      const timestamp = Date.parse(record.updatedAt);
+      if (Number.isNaN(timestamp)) return latest;
+      if (!latest || timestamp > Date.parse(latest)) {
+        return new Date(timestamp).toISOString();
+      }
+      return latest;
+    }, undefined);
   } catch (error) {
     console.error("Failed to load public dealerships:", error);
   }
@@ -73,39 +105,24 @@ export default async function DealershipsPage() {
   ).size;
   const featuredDealer = publicDealers[0];
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: "FirmExpo Dealership Directory",
-    description: directoryDescription,
-    url: `${site.url}/dealerships`,
-    mainEntity: {
-      "@type": "ItemList",
-      numberOfItems: publicDealers.length,
-      itemListElement: publicDealers.map((dealer, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        url: `${site.url}/dealerships#dealer-${dealer.id}`,
-        name: dealer.name,
-      })),
-    },
-  };
+  const jsonLd = buildDealershipsJsonLd(publicDealers, lastModified);
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
 
       <main className={styles.page}>
         <header className={styles.header}>
           <Link href="/" className={styles.brand} aria-label="FirmExpo home">
-            <img
+            <Image
               src="/svg/logo.svg"
               alt="FirmExpo — your business on display"
               width={139}
               height={78}
+              priority
               className={styles.logo}
             />
           </Link>
@@ -173,7 +190,7 @@ export default async function DealershipsPage() {
                   {featuredDealer ? (
                     <>
                       <h2 className={styles.snapshotName}>
-                        <Link href={`#dealer-${featuredDealer.id}`}>
+                        <Link href={dealerProfilePath(featuredDealer)}>
                           {featuredDealer.name}
                         </Link>
                       </h2>
@@ -218,6 +235,39 @@ export default async function DealershipsPage() {
         </div>
 
         <DealerDirectory dealers={publicDealers} />
+
+        <section className={styles.faq} aria-labelledby="dealer-faq-title" style={{ display: "none" }}>
+          <div className={styles.faqInner}>
+            <div className={styles.faqHeader}>
+              <div>
+                <p className={styles.sectionKicker}>
+                  Dealership directory guide
+                </p>
+                <h2 id="dealer-faq-title" className={styles.h2}>
+                  Dealers, suppliers &amp; <span>answers.</span>
+                </h2>
+              </div>
+              <p className={styles.faqIntro}>
+                What buyers and dealers need to know about finding, comparing,
+                and listing industrial suppliers on FirmExpo.
+              </p>
+            </div>
+
+            <div className={styles.faqGrid}>
+              {DEALERSHIP_FAQS.map((faq, index) => (
+                <article key={faq.question} className={styles.faqItem}>
+                  <span className={styles.faqNumber} aria-hidden="true">
+                    {formatCount(index + 1)}
+                  </span>
+                  <div>
+                    <h3>{faq.question}</h3>
+                    <p>{faq.answer}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
 
         <section className={styles.cta}>
           <div className={styles.ctaInner}>

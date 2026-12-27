@@ -47,6 +47,7 @@ export function serializeDealerRow(row: Dealer): DealerRecord {
     companyName: row.companyName,
     status: dealerStatusFromDb(row.status),
     supplyRange: dealerSupplyRangeFromDb(row.supplyRange),
+    supplyRegions: row.supplyRegions,
     contactName: row.contactName,
     contactRole: row.contactRole,
     email: row.email,
@@ -72,4 +73,36 @@ export async function getPublicDealers(): Promise<DealerRecord[]> {
   });
 
   return rows.map(serializeDealerRow);
+}
+
+export async function getPublicDealerById(
+  id: string
+): Promise<DealerRecord | null> {
+  const row = await prisma.dealer.findFirst({
+    where: { id, status: PrismaDealerStatus.PUBLIC },
+  });
+
+  return row ? serializeDealerRow(row) : null;
+}
+
+export type DealerSitemapEntry = {
+  id: string;
+  name: string;
+  updatedAt: Date;
+};
+
+export async function getPublicDealerSitemapEntries(): Promise<
+  DealerSitemapEntry[]
+> {
+  const rows = await prisma.dealer.findMany({
+    where: { status: PrismaDealerStatus.PUBLIC },
+    select: {
+      id: true,
+      name: true,
+      updatedAt: true,
+    },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+  });
+
+  return rows;
 }

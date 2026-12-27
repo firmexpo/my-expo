@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import {
   DEALER_SUPPLY_RANGE_LABELS,
+  DEALER_SUPPLY_REGION_LABELS,
   dealerInitials,
+  dealerProfilePath,
   type PublicDealer,
 } from "@/lib/dealers";
-import DealerDetailOverlay from "./DealerDetailOverlay";
 import DealerImageLightbox from "./DealerImageLightbox";
 import styles from "./DealerCard.module.css";
 
@@ -37,10 +39,9 @@ export default function DealerCard({
   dealer: PublicDealer;
   layout?: "card" | "row";
 }) {
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const [imageOpen, setImageOpen] = useState(false);
-  const closeDetails = useCallback(() => setDetailsOpen(false), []);
   const closeImage = useCallback(() => setImageOpen(false), []);
+  const profilePath = dealerProfilePath(dealer);
   const brands = dealer.brands ?? [];
   const categories = dealer.categories ?? [];
   const shownCategories = categories.slice(0, MAX_CATEGORIES);
@@ -50,6 +51,12 @@ export default function DealerCard({
   const supplyRangeLabel = dealer.supplyRange
     ? DEALER_SUPPLY_RANGE_LABELS[dealer.supplyRange]
     : "";
+  const supplyRegionLabels =
+    dealer.supplyRange === "selected_region"
+      ? (dealer.supplyRegions ?? []).map(
+          (region) => DEALER_SUPPLY_REGION_LABELS[region],
+        )
+      : [];
 
   return (
     <>
@@ -100,7 +107,11 @@ export default function DealerCard({
               </div>
             ) : null}
             <div className={styles.identityCopy}>
-              <h3>{dealer.name}</h3>
+              <h3>
+                <Link href={profilePath} className={styles.identityLink}>
+                  {dealer.name}
+                </Link>
+              </h3>
               {dealer.companyName ? (
                 <p className={styles.company}>{dealer.companyName}</p>
               ) : null}
@@ -115,8 +126,20 @@ export default function DealerCard({
             <div className={styles.tags}>
               {supplyRangeLabel ? (
                 <div className={styles.tagRow}>
-                  <span className={styles.tagLabel}>Supply range</span>
-                  <span className={styles.supplyChip}>{supplyRangeLabel}</span>
+                  <span className={styles.tagLabel}>
+                    {supplyRegionLabels.length
+                      ? "Regions served"
+                      : "Supply range"}
+                  </span>
+                  {supplyRegionLabels.length ? (
+                    supplyRegionLabels.map((regionLabel) => (
+                      <span key={regionLabel} className={styles.supplyChip}>
+                        {regionLabel}
+                      </span>
+                    ))
+                  ) : (
+                    <span className={styles.supplyChip}>{supplyRangeLabel}</span>
+                  )}
                 </div>
               ) : null}
 
@@ -155,22 +178,16 @@ export default function DealerCard({
           ) : null}
 
           <div className={styles.cardFooter}>
-            <button
-              type="button"
+            <Link
+              href={profilePath}
               className={styles.detailsButton}
-              onClick={() => setDetailsOpen(true)}
-              aria-haspopup="dialog"
-              aria-label={`View details for ${dealer.name}`}
+              aria-label={`View supplier profile for ${dealer.name}`}
             >
-              View details <span aria-hidden="true">→</span>
-            </button>
+              View profile <span aria-hidden="true">→</span>
+            </Link>
           </div>
         </div>
       </article>
-
-      {detailsOpen ? (
-        <DealerDetailOverlay dealer={dealer} onClose={closeDetails} />
-      ) : null}
 
       {imageOpen && dealer.coverImageUrl ? (
         <DealerImageLightbox

@@ -46,6 +46,23 @@ export function serializeSummitRow(row: SummitWithPage): SummitRecord {
   };
 }
 
+export type SummitSitemapEntry = {
+  slug: string;
+  updatedAt: Date;
+};
+
+export async function getPublicSummitSitemapEntries(): Promise<
+  SummitSitemapEntry[]
+> {
+  const rows = await prisma.summit.findMany({
+    where: { status: PrismaSummitStatus.PUBLIC },
+    select: { slug: true, updatedAt: true },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+  });
+
+  return rows;
+}
+
 export async function getPublicSummits(): Promise<SummitRecord[]> {
   const rows = await prisma.summit.findMany({
     where: { status: PrismaSummitStatus.PUBLIC },

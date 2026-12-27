@@ -31,7 +31,11 @@ export default function robots(): MetadataRoute.Robots {
         disallow: "/b-administrator",
       })),
     ],
-    sitemap: `${site.url}/sitemap.xml`,
+    sitemap: [
+      `${site.url}/sitemap.xml`,
+      `${site.url}/dealers/sitemap.xml`,
+      `${site.url}/summits/sitemap.xml`,
+    ],
     host: site.url,
   };
 }

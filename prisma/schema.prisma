@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -83,8 +83,8 @@ model PageBuilderPage {
   name                String            @db.VarChar(160)
   mode                PageBuilderMode   @default(HTML)
   status              PageBuilderStatus @default(DRAFT)
-  pageCodeBase64      String            @db.LongText
-  templateStateBase64 String            @db.LongText
+  pageCodeBase64      String            @db.Text
+  templateStateBase64 String            @db.Text
   createdById         String?           @db.VarChar(191)
   updatedById         String?           @db.VarChar(191)
   createdAt           DateTime          @default(now())
@@ -129,6 +129,7 @@ model Dealer {
   companyName   String            @default("") @db.VarChar(220)
   status        DealerStatus      @default(DRAFT)
   supplyRange   DealerSupplyRange @default(WORLDWIDE)
+  supplyRegions Json?
   contactName   String            @default("") @db.VarChar(160)
   contactRole   String            @default("") @db.VarChar(120)
   email         String            @default("") @db.VarChar(191)

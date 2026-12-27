@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DealerCard from "@/components/DealerCard";
 import {
   DEALER_SUPPLY_RANGE_LABELS,
+  DEALER_SUPPLY_REGION_LABELS,
   dealerInitials,
   type PublicDealer,
 } from "@/lib/dealers";
@@ -99,6 +100,11 @@ export default function DealerDirectory({
         dealer.supplyRange
           ? DEALER_SUPPLY_RANGE_LABELS[dealer.supplyRange]
           : "",
+        ...(dealer.supplyRange === "selected_region"
+          ? (dealer.supplyRegions ?? []).map(
+              (region) => DEALER_SUPPLY_REGION_LABELS[region],
+            )
+          : []),
         dealer.description ?? "",
         dealer.address ?? "",
         (dealer.brands ?? []).join(" "),
@@ -306,7 +312,8 @@ export default function DealerDirectory({
                 </p>
                 <p className={styles.resultHint}>
                   Only the details each dealer has chosen to make public are
-                  shown. Choose View details for the full overview.
+                  shown here. Open a dealer’s profile for the complete
+                  supplier overview.
                 </p>
               </div>
             </div>

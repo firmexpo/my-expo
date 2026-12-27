@@ -175,6 +175,21 @@
   min-width: 0;
 }
 
+.identityLink {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.identityLink:hover {
+  color: #b45309;
+}
+
+.identityLink:focus-visible {
+  outline: 3px solid rgba(236, 116, 10, 0.3);
+  outline-offset: 2px;
+}
+
 .identity h3 {
   margin: 0;
   color: #17222e;
@@ -300,6 +315,7 @@
   letter-spacing: 0.1em;
   line-height: 1.2;
   text-align: left;
+  text-decoration: none;
   text-transform: uppercase;
   cursor: pointer;
   transition:
