@@ -27,6 +27,11 @@ import {
   validateThumbnailSource,
 } from "@/lib/site-settings";
 import {
+  mergeSummitMetaTags,
+  parseSummitMetaTags,
+  type SummitMetaTagsParseResult,
+} from "@/lib/summit-meta-tags";
+import {
   SUMMIT_STATUSES,
   SUMMIT_STATUS_LABELS,
   isValidSummitSlug,
@@ -170,6 +175,16 @@ function syncCanonical(
   return setPath(current, ["alternates", "canonical"], summitPath(nextSlug));
 }
 
+function describeMetaTagsResult(parsed: SummitMetaTagsParseResult): string {
+  const applied = `${parsed.recognizedCount} meta ${
+    parsed.recognizedCount === 1 ? "tag" : "tags"
+  } applied to the form and JSON.`;
+  if (parsed.ignoredCount === 0) return applied;
+  return `${applied} Skipped ${parsed.ignoredCount} unrelated ${
+    parsed.ignoredCount === 1 ? "tag" : "tags"
+  }.`;
+}
+
 function firstImageUrl(value: unknown): string {
   if (typeof value === "string") return value;
   if (value && typeof value === "object") {
@@ -202,6 +217,9 @@ export default function SummitEditor({
   const [metadataJson, setMetadataJson] = useState(() =>
     JSON.stringify(summit?.metadata ?? {}, null, 2)
   );
+  const [metaTagsText, setMetaTagsText] = useState("");
+  const [metaTagsError, setMetaTagsError] = useState("");
+  const [metaTagsStatus, setMetaTagsStatus] = useState("");
   const [jsonError, setJsonError] = useState("");
   const [jsonFocused, setJsonFocused] = useState(false);
   const [jsonLdText, setJsonLdText] = useState(() =>
@@ -296,6 +314,16 @@ export default function SummitEditor({
     }
   }
 
+  function applyMetadataToForm(next: SummitMetadata) {
+    setMetadata(next);
+    setMetadataJson(JSON.stringify(next, null, 2));
+    setJsonLdText(stringifyJsonLd(next.jsonLd));
+    setJsonLdError("");
+    setKeywordsText((next.keywords ?? []).join(", "));
+    setJsonError("");
+    setJsonFocused(false);
+  }
+
   function applySlug(nextSlug: string, previousSlug: string) {
     setSlug(nextSlug);
     const nextMetadata = syncCanonical(metadata, previousSlug, nextSlug);
@@ -322,6 +350,51 @@ export default function SummitEditor({
   function handleRegenerateSlug() {
     setSlugTouched(false);
     applySlug(slugifySummitName(name), slug);
+  }
+
+  function handleMetaTagsChange(value: string) {
+    setMetaTagsText(value);
+    if (!value.trim()) {
+      setMetaTagsError("");
+      setMetaTagsStatus("");
+      return;
+    }
+
+    const parsed = parseSummitMetaTags(value);
+    if (parsed.recognizedCount === 0) {
+      setMetaTagsStatus("");
+      setMetaTagsError(
+        parsed.ignoredCount > 0
+          ? "No supported summit meta tags found in the pasted text."
+          : ""
+      );
+      return;
+    }
+
+    applyMetadataToForm(mergeSummitMetaTags(metadata, parsed));
+    setMetaTagsError("");
+    setMetaTagsStatus(describeMetaTagsResult(parsed));
+  }
+
+  function handleApplyMetaTags() {
+    if (!metaTagsText.trim()) {
+      setMetaTagsStatus("");
+      setMetaTagsError("Paste one or more HTML meta tags first.");
+      return;
+    }
+
+    const parsed = parseSummitMetaTags(metaTagsText);
+    if (parsed.recognizedCount === 0) {
+      setMetaTagsStatus("");
+      setMetaTagsError(
+        "No supported summit meta tags found. Use tags such as description, keywords, og:title, twitter:card, or geo.region."
+      );
+      return;
+    }
+
+    applyMetadataToForm(mergeSummitMetaTags(metadata, parsed));
+    setMetaTagsError("");
+    setMetaTagsStatus(describeMetaTagsResult(parsed));
   }
 
   function handleJsonChange(value: string) {
@@ -850,6 +923,51 @@ export default function SummitEditor({
                 Paste the metadata JSON and it fills the editable fields
                 below, or edit any field directly.
               </p>
+            </div>
+
+            <div className={styles.summitMetaTagsBlock}>
+              <div className={styles.summitMetaTagsHeader}>
+                <span className={styles.summitFieldLabel}>Paste meta tags</span>
+                <span className={styles.summitFieldHint}>
+                  Paste one or more HTML meta tags (or title and canonical
+                  link tags). The form and metadata JSON fill automatically.
+                </span>
+              </div>
+              <div className={styles.summitJsonBox}>
+                <textarea
+                  className={`${styles.summitJsonArea} ${styles.summitMetaTagsArea}`}
+                  value={metaTagsText}
+                  onChange={(event) =>
+                    handleMetaTagsChange(event.target.value)
+                  }
+                  spellCheck={false}
+                  aria-label="Pasted meta tags"
+                  placeholder={'<meta name="description" content="..." />\n<meta property="og:title" content="..." />\n<meta name="twitter:card" content="summary_large_image" />'}
+                  disabled={saving}
+                />
+                <div className={styles.summitJsonFooter}>
+                  <span
+                    className={
+                      metaTagsError
+                        ? styles.summitJsonError
+                        : styles.summitJsonStatus
+                    }
+                  >
+                    {metaTagsError ||
+                      metaTagsStatus ||
+                      "Paste one or more <meta> tags from the page head."}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.summitInlineButton}
+                    onClick={handleApplyMetaTags}
+                    disabled={saving}
+                  >
+                    <CheckIcon />
+                    Apply meta tags
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div className={styles.summitJsonBox}>

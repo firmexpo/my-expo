@@ -2527,6 +2527,17 @@
   border-radius: 7px;
 }
 
+.summitMetaTagsBlock {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.summitMetaTagsHeader {
+  display: grid;
+  gap: 3px;
+}
+
 .summitJsonBox {
   display: grid;
   overflow: hidden;
@@ -2555,6 +2566,10 @@
 
 .summitJsonArea:disabled {
   opacity: 0.65;
+}
+
+.summitMetaTagsArea {
+  min-height: 112px;
 }
 
 .summitJsonFooter {
