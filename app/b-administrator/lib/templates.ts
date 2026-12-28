@@ -1,6 +1,12 @@
+import {
+  DEFAULT_PAGE_BUILDER_CATEGORY,
+  type PageBuilderCategory,
+} from "@/lib/page-builder-categories";
+
 export type TemplateDocument = {
   id: string;
   name: string;
+  category: PageBuilderCategory;
   html: string;
   updatedAt: string;
 };
@@ -10,6 +16,7 @@ export type PageStatus = "draft" | "disabled" | "enabled";
 export type PageBuilderRecord = TemplateDocument & {
   status: PageStatus;
   linkedSummitCount?: number;
+  linkedLaunchCount?: number;
 };
 
 export const SAMPLE_HTML_PAGE = `<!doctype html>
@@ -139,6 +146,7 @@ export const SAMPLE_HTML_PAGE = `<!doctype html>
 export const DEFAULT_TEMPLATE: TemplateDocument = {
   id: "html-starter",
   name: "Untitled HTML page",
+  category: DEFAULT_PAGE_BUILDER_CATEGORY,
   html: SAMPLE_HTML_PAGE,
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -147,6 +155,7 @@ export function createBlankTemplate(): TemplateDocument {
   return {
     id: `html-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     name: "",
+    category: DEFAULT_PAGE_BUILDER_CATEGORY,
     html: "",
     updatedAt: new Date().toISOString(),
   };
@@ -156,6 +165,7 @@ export function cloneTemplate(template: TemplateDocument): TemplateDocument {
   return {
     id: template.id,
     name: template.name,
+    category: template.category,
     html: template.html,
     updatedAt: template.updatedAt,
   };

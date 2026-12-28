@@ -1,10 +1,11 @@
-export type UploadFolder = "products" | "dealers" | "categories" | "summits" | "uploads";
+export type UploadFolder = "products" | "dealers" | "categories" | "summits" | "launches" | "uploads";
 
 export const UPLOAD_FOLDERS: UploadFolder[] = [
   "products",
   "dealers",
   "categories",
   "summits",
+  "launches",
   "uploads",
 ];
 
@@ -13,6 +14,7 @@ export const IMAGE_ONLY_UPLOAD_FOLDERS: UploadFolder[] = [
   "dealers",
   "categories",
   "summits",
+  "launches",
 ];
 
 export function isImageOnlyUploadFolder(folder: UploadFolder): boolean {

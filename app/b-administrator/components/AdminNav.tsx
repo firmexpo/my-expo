@@ -11,10 +11,16 @@ import {
   FolderIcon,
   GridIcon,
   SettingsIcon,
-  TableIcon,
+  SparkIcon,
 } from "./AdminIcons";
 
-const workspaceLinks = [
+const workspaceLinks: Array<{
+  href: string;
+  label: string;
+  icon: typeof GridIcon;
+  exact: boolean;
+  matchPrefixes?: string[];
+}> = [
   {
     href: "/b-administrator",
     label: "Overview",
@@ -28,6 +34,12 @@ const workspaceLinks = [
     exact: false,
   },
   {
+    href: "/b-administrator/launches",
+    label: "Launches",
+    icon: SparkIcon,
+    exact: false,
+  },
+  {
     href: "/b-administrator/dealerships",
     label: "Dealerships",
     icon: DealerIcon,
@@ -38,17 +50,12 @@ const workspaceLinks = [
     label: "Page builder",
     icon: BuilderIcon,
     exact: false,
+    matchPrefixes: ["/b-administrator/pages"],
   },
   {
     href: "/b-administrator/files",
     label: "File library",
     icon: FolderIcon,
-    exact: false,
-  },
-  {
-    href: "/b-administrator/pages",
-    label: "Pages table",
-    icon: TableIcon,
     exact: false,
   },
   {
@@ -64,6 +71,11 @@ const siteLinks = [
     href: "/summits",
     label: "Summit index",
     icon: CalendarIcon,
+  },
+  {
+    href: "/launches",
+    label: "Launch index",
+    icon: SparkIcon,
   },
   {
     href: "/dealerships",
@@ -90,7 +102,9 @@ export default function AdminNav({
       {workspaceLinks.map((item) => {
         const active = item.exact
           ? pathname === item.href
-          : pathname.startsWith(item.href);
+          : pathname.startsWith(item.href) ||
+            (item.matchPrefixes?.some((prefix) => pathname.startsWith(prefix)) ??
+              false);
         const Icon = item.icon;
 
         return (

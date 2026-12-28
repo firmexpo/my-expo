@@ -146,7 +146,15 @@ function buildIndexKeywords(events: SummitIndexEvent[]): string[] {
     "upcoming business summits",
     "business conferences",
     "business conventions",
+    "global business summits",
+    "world business summits",
+    "upcoming global business summits",
+    "upcoming world business summits",
     "summit directory",
+    "global summit directory",
+    "business events",
+    "upcoming business events",
+    "event directory",
   ]);
   for (const event of events) {
     keywords.add(event.title);
@@ -414,6 +422,7 @@ export default async function SummitsPage() {
             <Link href="/summits" className={styles.active} aria-current="page">
               Summits
             </Link>
+            <Link href="/launches">Launches</Link>
             <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
           </nav>

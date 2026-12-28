@@ -1,3 +1,5 @@
+import type { PageBuilderCategory } from "@/lib/page-builder-categories";
+
 import { site } from "./site";
 import { normalizeSummitThumbnailSource } from "./site-settings";
 import { injectSummitChrome } from "./summit-chrome";
@@ -94,6 +96,7 @@ export type SummitRecord = {
 export type SummitPageOption = {
   id: string;
   name: string;
+  category: PageBuilderCategory;
   status: "draft" | "disabled" | "enabled";
   updatedAt: string;
 };

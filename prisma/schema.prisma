@@ -30,6 +30,13 @@ enum SummitStatus {
   PUBLIC
 }
 
+enum LaunchStatus {
+  DRAFT
+  PENDING
+  REVIEW
+  PUBLIC
+}
+
 enum DealerStatus {
   DRAFT
   PUBLIC
@@ -55,6 +62,8 @@ model AdminUser {
   updatedPageBuilderPages PageBuilderPage[] @relation("PageBuilderUpdatedBy")
   createdSummits          Summit[]          @relation("SummitCreatedBy")
   updatedSummits          Summit[]          @relation("SummitUpdatedBy")
+  createdLaunches         Launch[]          @relation("LaunchCreatedBy")
+  updatedLaunches         Launch[]          @relation("LaunchUpdatedBy")
   createdDealers          Dealer[]          @relation("DealerCreatedBy")
   updatedDealers          Dealer[]          @relation("DealerUpdatedBy")
   updatedGlobalSettings   GlobalSetting[]   @relation("GlobalSettingUpdatedBy")
@@ -81,6 +90,7 @@ model AdminSession {
 model PageBuilderPage {
   id                  String            @id @default(cuid())
   name                String            @db.VarChar(160)
+  category            String            @default("General") @db.VarChar(80)
   mode                PageBuilderMode   @default(HTML)
   status              PageBuilderStatus @default(DRAFT)
   pageCodeBase64      String            @db.Text
@@ -92,7 +102,9 @@ model PageBuilderPage {
   createdBy           AdminUser?        @relation("PageBuilderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy           AdminUser?        @relation("PageBuilderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   summits             Summit[]
+  launches            Launch[]
 
+  @@index([category])
   @@index([status])
   @@index([updatedAt])
   @@index([createdById])
@@ -121,6 +133,29 @@ model Summit {
   @@index([createdById])
   @@index([updatedById])
   @@map("summits")
+}
+
+model Launch {
+  id          String          @id @default(cuid())
+  name        String          @db.VarChar(160)
+  slug        String          @unique @db.VarChar(191)
+  status      LaunchStatus    @default(DRAFT)
+  metadata    Json
+  pageId      String          @db.VarChar(191)
+  createdById String?         @db.VarChar(191)
+  updatedById String?         @db.VarChar(191)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  page        PageBuilderPage @relation(fields: [pageId], references: [id], onDelete: Restrict)
+  createdBy   AdminUser?      @relation("LaunchCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy   AdminUser?      @relation("LaunchUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([pageId])
+  @@index([updatedAt])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("launches")
 }
 
 model Dealer {

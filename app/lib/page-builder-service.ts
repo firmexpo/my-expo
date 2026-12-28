@@ -8,6 +8,7 @@ import type {
   PageStatus,
 } from "@/app/b-administrator/lib/templates";
 import { decodeTemplateState } from "./page-builder-codec";
+import { normalizePageBuilderCategory } from "@/lib/page-builder-categories";
 
 export function pageStatusFromDb(
   status: PrismaPageBuilderStatus
@@ -25,7 +26,8 @@ export function pageStatusToDb(status: PageStatus): PrismaPageBuilderStatus {
 
 export function serializePageBuilderRow(
   row: PageBuilderPage,
-  linkedSummitCount?: number
+  linkedSummitCount?: number,
+  linkedLaunchCount?: number
 ): PageBuilderRecord {
   if (row.mode !== PrismaPageBuilderMode.HTML) {
     throw new Error(`Page builder record ${row.id} is not an HTML page.`);
@@ -40,8 +42,10 @@ export function serializePageBuilderRow(
     ...state,
     id: row.id,
     name: row.name,
+    category: normalizePageBuilderCategory(row.category),
     status: pageStatusFromDb(row.status),
     updatedAt: row.updatedAt.toISOString(),
     ...(linkedSummitCount === undefined ? {} : { linkedSummitCount }),
+    ...(linkedLaunchCount === undefined ? {} : { linkedLaunchCount }),
   };
 }

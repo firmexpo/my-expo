@@ -1,3 +1,4 @@
+import type { PageBuilderCategory } from "@/lib/page-builder-categories";
 import type {
   PageBuilderRecord,
   PageStatus,
@@ -126,6 +127,19 @@ export async function updatePageBuilderPageStatus(
     {
       method: "PATCH",
       body: JSON.stringify({ status }),
+    }
+  );
+}
+
+export async function updatePageBuilderPageCategory(
+  id: string,
+  category: PageBuilderCategory
+): Promise<PageBuilderRecord> {
+  return requestApi<PageBuilderRecord>(
+    `/api/b-administrator/pages/${encodeURIComponent(id)}/category`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ category }),
     }
   );
 }

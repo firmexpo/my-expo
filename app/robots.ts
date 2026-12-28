@@ -35,6 +35,7 @@ export default function robots(): MetadataRoute.Robots {
       `${site.url}/sitemap.xml`,
       `${site.url}/dealers/sitemap.xml`,
       `${site.url}/summits/sitemap.xml`,
+      `${site.url}/launches/sitemap.xml`,
     ],
     host: site.url,
   };

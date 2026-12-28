@@ -110,6 +110,7 @@ async function updatePage(request: NextRequest, context: RouteContext) {
       where: { id },
       data: {
         name: template.name,
+        category: template.category,
         mode: PrismaPageBuilderMode.HTML,
         pageCodeBase64: encodePageCode(template),
         templateStateBase64: encodeTemplateState(template),
@@ -162,7 +163,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
         {
           ok: false,
           error:
-            "This page is used by a summit. Reassign or delete the summit first.",
+            "This page is used by a summit or launch. Reassign or delete it first.",
         },
         { status: 409 }
       );

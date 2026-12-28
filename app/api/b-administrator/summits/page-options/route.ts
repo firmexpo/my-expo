@@ -5,6 +5,7 @@ import {
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/app/lib/auth";
 import { pageStatusFromDb } from "@/app/lib/page-builder-service";
+import { normalizePageBuilderCategory } from "@/lib/page-builder-categories";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -28,6 +29,7 @@ export async function GET() {
       select: {
         id: true,
         name: true,
+        category: true,
         status: true,
         updatedAt: true,
       },
@@ -40,6 +42,7 @@ export async function GET() {
         items: pages.map((page) => ({
           id: page.id,
           name: page.name,
+          category: normalizePageBuilderCategory(page.category),
           status: pageStatusFromDb(page.status),
           updatedAt: page.updatedAt.toISOString(),
         })),

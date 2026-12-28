@@ -131,6 +131,7 @@ export default async function DealershipsPage() {
           <nav className={styles.nav} aria-label="Primary">
             <Link href="/">Home</Link>
             <Link href="/summits">Summits</Link>
+            <Link href="/launches">Launches</Link>
             <Link
               href="/dealerships"
               className={styles.active}

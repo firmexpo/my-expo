@@ -13,6 +13,7 @@ import {
 import {
   deletePageBuilderPage,
   fetchPageBuilderPages,
+  updatePageBuilderPageCategory,
   updatePageBuilderPageStatus,
   type PageBuilderPagination,
 } from "../lib/page-builder-api";
@@ -21,6 +22,11 @@ import type {
   PageBuilderRecord,
   PageStatus,
 } from "../lib/templates";
+import {
+  PAGE_BUILDER_CATEGORIES,
+  normalizePageBuilderCategory,
+  type PageBuilderCategory,
+} from "@/lib/page-builder-categories";
 
 const TABLE_PAGE_SIZE = 8;
 
@@ -65,6 +71,9 @@ export default function PageBuilderTable() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [updatingCategoryId, setUpdatingCategoryId] = useState<string | null>(
+    null
+  );
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
@@ -134,7 +143,14 @@ export default function PageBuilderTable() {
     record: PageBuilderRecord,
     status: PageStatus
   ) {
-    if (record.status === status || updatingId || deletingId) return;
+    if (
+      record.status === status ||
+      updatingId ||
+      updatingCategoryId ||
+      deletingId
+    ) {
+      return;
+    }
 
     setUpdatingId(record.id);
     setActionError("");
@@ -149,6 +165,8 @@ export default function PageBuilderTable() {
                 ...updated,
                 linkedSummitCount:
                   updated.linkedSummitCount ?? item.linkedSummitCount,
+                linkedLaunchCount:
+                  updated.linkedLaunchCount ?? item.linkedLaunchCount,
               }
             : item
         )
@@ -161,8 +179,55 @@ export default function PageBuilderTable() {
     }
   }
 
+  async function handleCategoryChange(
+    record: PageBuilderRecord,
+    category: PageBuilderCategory
+  ) {
+    if (
+      record.category === category ||
+      updatingId ||
+      updatingCategoryId ||
+      deletingId
+    ) {
+      return;
+    }
+
+    setUpdatingCategoryId(record.id);
+    setActionError("");
+    setNotice("");
+
+    try {
+      const updated = await updatePageBuilderPageCategory(record.id, category);
+      setPages((current) =>
+        current.map((item) =>
+          item.id === updated.id
+            ? {
+                ...updated,
+                linkedSummitCount:
+                  updated.linkedSummitCount ?? item.linkedSummitCount,
+                linkedLaunchCount:
+                  updated.linkedLaunchCount ?? item.linkedLaunchCount,
+              }
+            : item
+        )
+      );
+      if (preview?.page.id === updated.id) {
+        setPreview((current) =>
+          current
+            ? { ...current, page: { ...current.page, ...updated } }
+            : current
+        );
+      }
+      setNotice(`${updated.name} moved to ${updated.category}.`);
+    } catch (caught) {
+      setActionError(messageFromError(caught));
+    } finally {
+      setUpdatingCategoryId(null);
+    }
+  }
+
   async function handleDelete(record: PageBuilderRecord) {
-    if (updatingId || deletingId) return;
+    if (updatingId || updatingCategoryId || deletingId) return;
     if (
       !window.confirm(
         `Delete “${record.name}”? This cannot be undone.`
@@ -201,7 +266,7 @@ export default function PageBuilderTable() {
       <header className={styles.pageHeader}>
         <div className={styles.headerCopy}>
           <p className={styles.eyebrow}>Page management</p>
-          <h1 className={styles.pageTitle}>Page builder table</h1>
+          <h1 className={styles.pageTitle}>Pages &amp; categories</h1>
           <p className={styles.pageLead}>
             Review every saved HTML page, manage its status, edit linked pages
             live, and inspect the rendered result in an isolated preview.
@@ -232,9 +297,10 @@ export default function PageBuilderTable() {
               Saved HTML pages
             </h2>
             <p className={styles.pbPanelCopy}>
-              Status changes save immediately. Pages linked to a summit stay
-              enabled and can still be edited live. Isolated previews run with
-              scripts, forms, and same-origin access blocked.
+              Status and category changes save immediately. Pages linked to a
+              summit or launch stay enabled and can still be edited live.
+              Isolated previews run with scripts, forms, and same-origin access
+              blocked.
             </p>
           </div>
           <span className={styles.panelMeta}>
@@ -275,6 +341,7 @@ export default function PageBuilderTable() {
                 <thead>
                   <tr>
                     <th scope="col">Page</th>
+                    <th scope="col">Category</th>
                     <th scope="col">Status</th>
                     <th scope="col">Updated</th>
                     <th scope="col">Actions</th>
@@ -283,13 +350,29 @@ export default function PageBuilderTable() {
                 <tbody>
                   {pages.map((record) => {
                     const rowBusy =
-                      updatingId === record.id || deletingId === record.id;
+                      updatingId === record.id ||
+                      updatingCategoryId === record.id ||
+                      deletingId === record.id;
                     const actionsDisabled =
-                      updatingId !== null || deletingId !== null;
+                      updatingId !== null ||
+                      updatingCategoryId !== null ||
+                      deletingId !== null;
                     const linkedSummits = record.linkedSummitCount ?? 0;
-                    const keepEnabled = linkedSummits > 0;
+                    const linkedLaunches = record.linkedLaunchCount ?? 0;
+                    const linkedSummary = [
+                      linkedSummits > 0
+                        ? `${linkedSummits} summit${linkedSummits === 1 ? "" : "s"}`
+                        : "",
+                      linkedLaunches > 0
+                        ? `${linkedLaunches} launch${linkedLaunches === 1 ? "" : "es"}`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
+                    const keepEnabled =
+                      linkedSummits > 0 || linkedLaunches > 0;
                     const keepEnabledTitle =
-                      "Linked pages must stay enabled. Reassign or delete the summit first.";
+                      "Linked pages must stay enabled. Reassign or delete the summit or launch first.";
 
                     return (
                       <tr key={record.id} aria-busy={rowBusy}>
@@ -302,10 +385,31 @@ export default function PageBuilderTable() {
                             <strong>{record.name}</strong>
                             <span>
                               {keepEnabled
-                                ? `Used by ${linkedSummits} summit${linkedSummits === 1 ? "" : "s"} · must stay enabled`
+                                ? `Used by ${linkedSummary} · must stay enabled`
                                 : "HTML page"}
                             </span>
                           </Link>
+                        </td>
+                        <td>
+                          <select
+                            className={styles.pbCategorySelect}
+                            value={record.category}
+                            onChange={(event) =>
+                              void handleCategoryChange(
+                                record,
+                                normalizePageBuilderCategory(event.target.value)
+                              )
+                            }
+                            disabled={actionsDisabled}
+                            aria-label={`Category for ${record.name}`}
+                            title="Change page category"
+                          >
+                            {PAGE_BUILDER_CATEGORIES.map((category) => (
+                              <option key={category} value={category}>
+                                {category}
+                              </option>
+                            ))}
+                          </select>
                         </td>
                         <td>
                           <span
@@ -476,7 +580,8 @@ export default function PageBuilderTable() {
                 <p className={styles.pbModalKicker}>Isolated preview</p>
                 <h2 id="isolated-preview-title">{preview.page.name}</h2>
                 <p>
-                  {preview.page.name} · {STATUS_LABELS[preview.page.status]}
+                  {preview.page.name} · {preview.page.category} ·{" "}
+                  {STATUS_LABELS[preview.page.status]}
                 </p>
               </div>
               <button

@@ -29,6 +29,7 @@ import {
   PlusIcon,
   SaveIcon,
   SparkIcon,
+  TableIcon,
   TabletIcon,
   TrashIcon,
 } from "../components/AdminIcons";
@@ -40,6 +41,10 @@ import {
   updatePageBuilderPage,
   type PageBuilderPagination,
 } from "../lib/page-builder-api";
+import {
+  PAGE_BUILDER_CATEGORIES,
+  normalizePageBuilderCategory,
+} from "@/lib/page-builder-categories";
 import {
   DEFAULT_TEMPLATE,
   SAMPLE_HTML_PAGE,
@@ -901,6 +906,24 @@ export default function TemplateBuilder() {
                 onChange={(value) => updateMeta({ name: value })}
                 placeholder="Landing page"
               />
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>Page category</span>
+                <select
+                  className={styles.input}
+                  value={template.category}
+                  onChange={(event) =>
+                    updateMeta({
+                      category: normalizePageBuilderCategory(event.target.value),
+                    })
+                  }
+                >
+                  {PAGE_BUILDER_CATEGORIES.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
             <button
               type="button"
@@ -954,6 +977,7 @@ export default function TemplateBuilder() {
                     >
                       <strong>{item.name}</strong>
                       <small>
+                        {item.category} ·{" "}
                         {lines > 0 ? `${lines} lines` : "Empty HTML"}
                       </small>
                     </button>
@@ -1017,6 +1041,13 @@ export default function TemplateBuilder() {
             <PlusIcon />
             New HTML page
           </button>
+          <Link
+            href="/b-administrator/pages"
+            className={styles.managePagesLink}
+          >
+            <TableIcon />
+            Pages &amp; categories
+          </Link>
         </aside>
 
         <div

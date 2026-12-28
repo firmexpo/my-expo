@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
       prisma.pageBuilderPage.findMany({
         where,
         include: {
-          _count: { select: { summits: true } },
+          _count: { select: { summits: true, launches: true } },
         },
         orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
         skip: (page - 1) * pageSize,
@@ -75,7 +75,11 @@ export async function GET(request: NextRequest) {
 
     const totalPages = total === 0 ? 0 : Math.ceil(total / pageSize);
     const items = rows.map((row) =>
-      serializePageBuilderRow(row, row._count.summits)
+      serializePageBuilderRow(
+        row,
+        row._count.summits,
+        row._count.launches
+      )
     );
 
     return NextResponse.json({
@@ -135,6 +139,7 @@ export async function POST(request: NextRequest) {
       data: {
         id: template.id,
         name: template.name,
+        category: template.category,
         mode: PrismaPageBuilderMode.HTML,
         pageCodeBase64: encodePageCode(template),
         templateStateBase64: encodeTemplateState(template),

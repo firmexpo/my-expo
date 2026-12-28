@@ -616,14 +616,30 @@ const socials = [
   { name: "X", href: site.twitter, mobileSrc: "/svg/icon-x.svg" },
 ];
 
-function buildSummitHeaderHtml(): string {
+export type SiteChromeSection = "summits" | "launches";
+
+function headerLink(
+  href: string,
+  label: string,
+  section: SiteChromeSection,
+  active: SiteChromeSection
+): string {
+  return active === section
+    ? `<a href="${href}" class="fx-active" aria-current="page">${label}</a>`
+    : `<a href="${href}">${label}</a>`;
+}
+
+function buildSummitHeaderHtml(
+  active: SiteChromeSection = "summits"
+): string {
   return `<div id="firmexpo-summit-header" role="banner">
   <a href="/" class="fx-header-brand" aria-label="FirmExpo home">
     <img src="/svg/logo.svg" alt="FirmExpo — your business on display" width="139" height="78" class="fx-header-logo" />
   </a>
   <nav class="fx-header-nav" aria-label="Primary">
     <a href="/">Home</a>
-    <a href="/summits" class="fx-active" aria-current="page">Summits</a>
+    ${headerLink("/summits", "Summits", "summits", active)}
+    ${headerLink("/launches", "Launches", "launches", active)}
     <a href="/dealerships">Dealerships</a>
     <a href="/about">About</a>
     <!--a href="mailto:${site.email}">Contact</a -->
@@ -669,6 +685,7 @@ function buildDesktopFooterHtml(): string {
           ${buildMarketingCreditHtml()}
           <span class="fx-gen-bottom-links">
             <a href="/summits">Summits</a>
+            <a href="/launches">Launches</a>
             <a href="/dealerships">Dealerships</a>
             <a href="/about">About</a>
             <a href="/demo">Demo</a>
@@ -708,6 +725,7 @@ function buildMobileFooterHtml(): string {
       <div class="fx-mobile-meta">
         <nav aria-label="Footer" class="fx-mobile-links">
           <a href="/summits">Summits</a>
+          <a href="/launches">Launches</a>
           <a href="/dealerships">Dealerships</a>
           <a href="/about">About</a>
           <a href="/demo">Demo</a>
@@ -727,7 +745,10 @@ function buildSummitFooterHtml(): string {
 </div>`;
 }
 
-export function injectSummitChrome(html: string): string {
+export function injectSummitChrome(
+  html: string,
+  active: SiteChromeSection = "summits"
+): string {
   const styleTag = `<style id="firmexpo-summit-chrome-style">${SUMMIT_CHROME_STYLE}</style>`;
   let rendered = html;
 
@@ -751,12 +772,12 @@ export function injectSummitChrome(html: string): string {
 
   if (bodyOpen) {
     const insertAt = bodyOpen.index + bodyOpen[0].length;
-    rendered = `${rendered.slice(0, insertAt)}\n${buildSummitHeaderHtml()}${rendered.slice(insertAt)}`;
+    rendered = `${rendered.slice(0, insertAt)}\n${buildSummitHeaderHtml(active)}${rendered.slice(insertAt)}`;
   } else if (headClose) {
     const insertAt = headClose.index + headClose[0].length;
-    rendered = `${rendered.slice(0, insertAt)}\n${buildSummitHeaderHtml()}${rendered.slice(insertAt)}`;
+    rendered = `${rendered.slice(0, insertAt)}\n${buildSummitHeaderHtml(active)}${rendered.slice(insertAt)}`;
   } else {
-    rendered = `${buildSummitHeaderHtml()}\n${rendered}`;
+    rendered = `${buildSummitHeaderHtml(active)}\n${rendered}`;
   }
 
   let lastBodyClose = -1;

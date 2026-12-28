@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 import { getPublicDealerSitemapEntries } from "@/app/lib/dealer-service";
+import { getPublicLaunchSitemapEntries } from "@/app/lib/launch-service";
 import { getPublicSummitSitemapEntries } from "@/app/lib/summit-service";
 import { dealerProfilePath } from "@/lib/dealers";
+import { launchPath } from "@/lib/launches";
 import { site } from "@/lib/site";
 import { summitPath } from "@/lib/summits";
 
@@ -99,4 +101,18 @@ export async function buildSummitSitemapXml(): Promise<string> {
     }));
 
   return renderUrlSet([...staticEntries, ...dynamicEntries]);
+}
+
+export async function buildLaunchSitemapXml(): Promise<string> {
+  const base = site.url.replace(/\/$/, "");
+  const entries = (await getPublicLaunchSitemapEntries().catch(() => [])).map(
+    (launch) => ({
+      url: `${base}${launchPath(launch.slug)}`,
+      lastModified: launch.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })
+  );
+
+  return renderUrlSet(entries);
 }

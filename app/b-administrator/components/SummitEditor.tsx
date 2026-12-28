@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import styles from "../admin.module.css";
+import { groupPageBuilderOptions } from "@/lib/page-builder-categories";
 import {
   ArrowRightIcon,
   BuilderIcon,
@@ -533,6 +534,10 @@ export default function SummitEditor({
   const selectedPage = pageOptions.find((page) => page.id === pageId);
   const selectedPageUnavailable =
     Boolean(pageId) && !pagesLoading && !selectedPage;
+  const pageGroups = useMemo(
+    () => groupPageBuilderOptions(pageOptions, "Summits"),
+    [pageOptions]
+  );
   const previewTailwindCss = usePreviewTailwindCss(previewHtml);
   const renderedPreviewHtml = useMemo(
     () =>
@@ -636,15 +641,23 @@ export default function SummitEditor({
                       {summit?.pageName || "Current page"} · not enabled
                     </option>
                   ) : null}
-                  {pageOptions.map((page) => (
-                    <option key={page.id} value={page.id}>
-                      {page.name}
-                    </option>
+                  {pageGroups.map((group) => (
+                    <optgroup
+                      key={group.category}
+                      label={`${group.category} (${group.items.length})`}
+                    >
+                      {group.items.map((page) => (
+                        <option key={page.id} value={page.id}>
+                          {page.name}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
                 {selectedPage ? (
                   <span className={styles.summitFieldHint}>
-                    Selected: {selectedPage.name} · edit live in the builder
+                    Selected: {selectedPage.name} · {selectedPage.category} ·
+                    edit live in the builder
                   </span>
                 ) : pagesError ? (
                   <span className={styles.summitFieldError}>{pagesError}</span>

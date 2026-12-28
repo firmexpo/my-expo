@@ -1,15 +1,35 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
+import {
+  DealerStatus,
+  PageBuilderMode,
+  PageBuilderStatus,
+} from "@prisma/client";
 import TemplateWorkspace from "./components/TemplateWorkspace";
 import CodeBoosterCredit from "@/components/CodeBoosterCredit";
+import { prisma } from "@/lib/prisma";
+import { summitStatusFromDb } from "@/app/lib/summit-service";
+import { launchStatusFromDb } from "@/app/lib/launch-service";
+import {
+  PAGE_BUILDER_CATEGORIES,
+  normalizePageBuilderCategory,
+} from "@/lib/page-builder-categories";
+import {
+  LAUNCH_STATUS_LABELS,
+  launchPath,
+  normalizeLaunchMetadata,
+} from "@/lib/launches";
+import {
+  SUMMIT_STATUS_LABELS,
+  normalizeSummitMetadata,
+  summitPath,
+} from "@/lib/summits";
 import styles from "./admin.module.css";
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   BuilderIcon,
   CalendarIcon,
-  CodeIcon,
   DealerIcon,
   PageIcon,
   PinIcon,
@@ -21,58 +41,13 @@ export const metadata: Metadata = {
   title: "Overview",
 };
 
-const stats = [
-  {
-    value: "03",
-    label: "Upcoming summits",
-    note: "December 2026 through February 2027",
-  },
-  {
-    value: "03",
-    label: "Summit guides live",
-    note: "MBP · VGGS · Web Summit Qatar",
-  },
-  {
-    value: "01",
-    label: "HTML page type",
-    note: "Complete documents or pasted fragments",
-  },
-  {
-    value: "2×",
-    label: "Editing paths",
-    note: "Source editor or direct live preview editing",
-  },
-];
-
-const summits = [
-  {
-    month: "Dec",
-    day: "21",
-    title: "MBP 2026 Bangkok",
-    detail: "Bangkok, Thailand · 21–22 December 2026",
-    href: "/summits/mbp-2026-bangkok",
-  },
-  {
-    month: "Jan",
-    day: "10",
-    title: "Vibrant Gujarat Global Summit 2027",
-    detail: "Gandhinagar, India · 10–12 January 2027",
-    href: "/summits/vibrant-gujarat-global-summit-2027",
-  },
-  {
-    month: "Jan",
-    day: "31",
-    title: "Web Summit Qatar 2027",
-    detail: "Doha, Qatar · 31 January–3 February 2027",
-    href: "/summits/web-summit-qatar-2027",
-  },
-];
+export const dynamic = "force-dynamic";
 
 const quickActions = [
   {
     href: "/b-administrator/template-builder",
     label: "Open page builder",
-    note: "Paste HTML and shape it in a sandboxed live split view.",
+    note: "Build and edit HTML pages with live preview.",
     icon: BuilderIcon,
   },
   {
@@ -83,15 +58,21 @@ const quickActions = [
   },
   {
     href: "/b-administrator/pages",
-    label: "Review saved pages",
-    note: "Manage draft, disabled, and enabled HTML pages.",
+    label: "Pages & categories",
+    note: "Assign categories and manage draft, disabled, or enabled pages.",
     icon: PageIcon,
   },
   {
     href: "/b-administrator/summits",
     label: "Manage summits",
-    note: "Link HTML pages, edit metadata, and publish summit URLs.",
+    note: "Link categorized pages, edit metadata, and publish summit URLs.",
     icon: CalendarIcon,
+  },
+  {
+    href: "/b-administrator/launches",
+    label: "Manage launches",
+    note: "Link categorized pages, edit metadata, and publish launch URLs.",
+    icon: SparkIcon,
   },
   {
     href: "/b-administrator/dealerships",
@@ -99,21 +80,200 @@ const quickActions = [
     note: "Add industrial dealers, brands, and per-field public visibility.",
     icon: DealerIcon,
   },
-  {
-    href: "/summits",
-    label: "Review the summit index",
-    note: "Check dates, cities, and published guides.",
-    icon: CalendarIcon,
-  },
-  {
-    href: "/",
-    label: "View the live site",
-    note: "Open the public FirmExpo experience.",
-    icon: ArrowUpRightIcon,
-  },
 ];
 
-export default function AdministratorOverviewPage() {
+function formatStat(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function parseDateValue(value: string | undefined, endOfDay: boolean): number | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+    ? `${trimmed}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`
+    : trimmed;
+  const parsed = Date.parse(normalized);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function formatDate(value: number | Date): string {
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(value);
+}
+
+function formatDateRange(
+  startDate: string | undefined,
+  endDate?: string
+): string {
+  const start = parseDateValue(startDate, false);
+  const end = parseDateValue(endDate, false);
+  if (start !== null && end !== null) {
+    if (start === end) return formatDate(start);
+    return `${formatDate(start)} – ${formatDate(end)}`;
+  }
+  if (start !== null) return formatDate(start);
+  if (end !== null) return formatDate(end);
+  return "Dates not set";
+}
+
+function dateTileParts(
+  dateValue: string | undefined,
+  fallback: Date
+): { month: string; day: string } {
+  const parsed = parseDateValue(dateValue, false);
+  const date = parsed !== null ? new Date(parsed) : fallback;
+  return {
+    month: new Intl.DateTimeFormat("en", {
+      month: "short",
+      timeZone: "UTC",
+    }).format(date),
+    day: new Intl.DateTimeFormat("en", {
+      day: "2-digit",
+      timeZone: "UTC",
+    }).format(date),
+  };
+}
+
+function statusPillClass(status: "draft" | "pending" | "review" | "public") {
+  if (status === "public") return styles.statusPill;
+  if (status === "pending") return `${styles.statusPill} ${styles.statusPillPending}`;
+  if (status === "review") return `${styles.statusPill} ${styles.statusPillReview}`;
+  return `${styles.statusPill} ${styles.statusPillDraft}`;
+}
+
+function truncateText(value: string, maxLength = 190): string {
+  const trimmed = value.trim();
+  if (trimmed.length <= maxLength) return trimmed;
+  return `${trimmed.slice(0, maxLength).trimEnd()}…`;
+}
+
+export default async function AdministratorOverviewPage() {
+  const [summitRows, launchRows, dealerTotal, dealerPublic, pageRows] =
+    await Promise.all([
+      prisma.summit.findMany({
+        include: { page: { select: { name: true, category: true } } },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      }),
+      prisma.launch.findMany({
+        include: { page: { select: { name: true, category: true } } },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      }),
+      prisma.dealer.count(),
+      prisma.dealer.count({ where: { status: DealerStatus.PUBLIC } }),
+      prisma.pageBuilderPage.findMany({
+        where: { mode: PageBuilderMode.HTML },
+        select: {
+          id: true,
+          name: true,
+          category: true,
+          status: true,
+          updatedAt: true,
+        },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      }),
+    ]);
+
+  const summits = summitRows.map((row) => ({
+    ...row,
+    metadata: normalizeSummitMetadata(row.metadata),
+    statusKey: summitStatusFromDb(row.status),
+  }));
+  const launches = launchRows.map((row) => ({
+    ...row,
+    metadata: normalizeLaunchMetadata(row.metadata),
+    statusKey: launchStatusFromDb(row.status),
+  }));
+
+  const publicSummits = summits.filter((row) => row.statusKey === "public");
+  const publicLaunches = launches.filter((row) => row.statusKey === "public");
+  const enabledPages = pageRows.filter(
+    (row) => row.status === PageBuilderStatus.ENABLED
+  );
+
+  const categoryStats = PAGE_BUILDER_CATEGORIES.map((category) => {
+    const matching = pageRows.filter(
+      (row) => normalizePageBuilderCategory(row.category) === category
+    );
+    return {
+      category,
+      total: matching.length,
+      enabled: matching.filter(
+        (row) => row.status === PageBuilderStatus.ENABLED
+      ).length,
+    };
+  });
+  const activeCategories = categoryStats.filter((item) => item.total > 0).length;
+
+  const stats = [
+    {
+      value: formatStat(summits.length),
+      label: "Summits",
+      note: summits.length
+        ? `${publicSummits.length} public · ${summits.length - publicSummits.length} in pipeline`
+        : "No summit pages yet",
+    },
+    {
+      value: formatStat(launches.length),
+      label: "Launches",
+      note: launches.length
+        ? `${publicLaunches.length} public · ${launches.length - publicLaunches.length} in pipeline`
+        : "No product launches yet",
+    },
+    {
+      value: formatStat(dealerTotal),
+      label: "Dealerships",
+      note: dealerTotal
+        ? `${dealerPublic} public · ${dealerTotal - dealerPublic} draft`
+        : "Directory is ready for entries",
+    },
+    {
+      value: formatStat(pageRows.length),
+      label: "Builder pages",
+      note: `${enabledPages.length} enabled · ${activeCategories} ${
+        activeCategories === 1 ? "category" : "categories"
+      } in use`,
+    },
+  ];
+
+  const now = Date.now();
+  const upcomingPublicSummits = publicSummits
+    .filter((row) => {
+      const end =
+        parseDateValue(row.metadata.endDate, true) ??
+        parseDateValue(row.metadata.startDate, true);
+      return end !== null && end >= now;
+    })
+    .sort((left, right) => {
+      const leftStart =
+        parseDateValue(left.metadata.startDate, false) ??
+        parseDateValue(left.metadata.endDate, false) ??
+        left.updatedAt.getTime();
+      const rightStart =
+        parseDateValue(right.metadata.startDate, false) ??
+        parseDateValue(right.metadata.endDate, false) ??
+        right.updatedAt.getTime();
+      return leftStart - rightStart;
+    });
+  const spotlightSummit =
+    upcomingPublicSummits[0] ??
+    [...publicSummits].sort(
+      (left, right) => right.updatedAt.getTime() - left.updatedAt.getTime()
+    )[0] ??
+    null;
+  const spotlightIsUpcoming =
+    spotlightSummit !== null && spotlightSummit === upcomingPublicSummits[0];
+
+  const recentSummits = [...summits]
+    .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())
+    .slice(0, 4);
+  const recentLaunches = [...launches]
+    .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())
+    .slice(0, 4);
+
   return (
     <div className={styles.page}>
       <header className={styles.pageHeader}>
@@ -121,8 +281,8 @@ export default function AdministratorOverviewPage() {
           <p className={styles.eyebrow}>Workspace overview</p>
           <h1 className={styles.pageTitle}>Everything behind the showcase.</h1>
           <p className={styles.pageLead}>
-            Keep the summit calendar current, shape the next page from HTML in
-            a sandboxed live preview, and move a finished page into production.
+            Keep summits, product launches, dealerships, and the categorized
+            HTML pages behind them current from one workspace.
           </p>
         </div>
         <div className={styles.headerActions}>
@@ -161,89 +321,278 @@ export default function AdministratorOverviewPage() {
           >
             <div className={styles.spotlightCopy}>
               <span className={styles.spotlightKicker}>
-                Next on the calendar
+                {spotlightIsUpcoming
+                  ? "Next public summit"
+                  : spotlightSummit
+                    ? "Latest public summit"
+                    : "Summit publishing"}
               </span>
               <h2 id="next-summit-title" className={styles.spotlightTitle}>
-                Web Summit Qatar 2027
+                {spotlightSummit
+                  ? spotlightSummit.name
+                  : "Publish your first summit guide"}
               </h2>
               <p className={styles.spotlightBody}>
-                The fourth edition lands at the Doha Exhibition and Convention
-                Center with 30,000+ attendees, 1,600 startups, and nine content
-                tracks. The public guide is live and ready for the next update.
+                {spotlightSummit
+                  ? truncateText(
+                      spotlightSummit.metadata.description ||
+                        spotlightSummit.metadata.title ||
+                        "This public summit is live. Open its guide or update its linked builder page."
+                    )
+                  : "Save an HTML page, assign it to the Summits category, and link it to a summit record to publish a public guide."}
               </p>
-              <div className={styles.spotlightMeta}>
-                <span>
-                  <CalendarIcon />
-                  31 Jan–3 Feb 2027
-                </span>
-                <span>
-                  <PinIcon />
-                  Doha, Qatar
-                </span>
-              </div>
-              <div className={styles.spotlightStats} aria-label="Summit facts">
-                <span>30,000+ attendees</span>
-                <span>1,600 startups</span>
-                <span>09 tracks</span>
-              </div>
+              {spotlightSummit ? (
+                <>
+                  <div className={styles.spotlightMeta}>
+                    <span>
+                      <CalendarIcon />
+                      {formatDateRange(
+                        spotlightSummit.metadata.startDate,
+                        spotlightSummit.metadata.endDate
+                      )}
+                    </span>
+                    {spotlightSummit.metadata.country ? (
+                      <span>
+                        <PinIcon />
+                        {spotlightSummit.metadata.country}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div
+                    className={styles.spotlightStats}
+                    aria-label="Summit publishing details"
+                  >
+                    <span>Public guide</span>
+                    <span>{spotlightSummit.page.name}</span>
+                    <span>
+                      {normalizePageBuilderCategory(
+                        spotlightSummit.page.category
+                      )}
+                    </span>
+                  </div>
+                </>
+              ) : null}
               <div className={styles.spotlightActions}>
+                {spotlightSummit ? (
+                  <Link
+                    href={summitPath(spotlightSummit.slug)}
+                    className={styles.buttonPrimary}
+                  >
+                    View public page
+                    <ArrowUpRightIcon />
+                  </Link>
+                ) : (
+                  <Link
+                    href="/b-administrator/summits"
+                    className={styles.buttonPrimary}
+                  >
+                    Manage summits
+                    <ArrowUpRightIcon />
+                  </Link>
+                )}
                 <Link
-                  href="/summits/web-summit-qatar-2027"
-                  className={styles.buttonPrimary}
-                >
-                  View public page
-                  <ArrowUpRightIcon />
-                </Link>
-                <Link
-                  href="/b-administrator/template-builder"
+                  href="/b-administrator/summits"
                   className={styles.buttonSecondary}
                 >
-                  <SparkIcon />
-                  Build the next page
+                  <CalendarIcon />
+                  Manage summits
                 </Link>
               </div>
             </div>
             <div className={styles.spotlightMedia}>
-              <Image
-                src="/images/summits/websummit-qatar-2027.jpg"
-                alt="Opening night at Web Summit Qatar"
-                fill
-                sizes="(max-width: 760px) 100vw, 42vw"
-                priority
-              />
-              <span className={styles.mediaBadge}>Official event image</span>
+              <div className={styles.spotlightVisual}>
+                <span className={styles.visualKicker}>
+                  {spotlightSummit
+                    ? "Linked builder page"
+                    : "Builder workspace"}
+                </span>
+                <strong>
+                  {spotlightSummit
+                    ? spotlightSummit.page.name
+                    : "HTML pages power every public section."}
+                </strong>
+                <span className={styles.visualCategory}>
+                  {spotlightSummit
+                    ? normalizePageBuilderCategory(spotlightSummit.page.category)
+                    : "Categorized pages"}
+                </span>
+                <small>
+                  {summits.length} summits · {launches.length} launches ·{" "}
+                  {pageRows.length} builder pages
+                </small>
+              </div>
             </div>
           </section>
 
-          <section className={styles.panel} aria-labelledby="summit-calendar-title">
+          <section
+            className={styles.panel}
+            aria-labelledby="summit-pipeline-title"
+          >
             <div className={styles.panelHeader}>
-              <h2 id="summit-calendar-title" className={styles.panelTitle}>
-                Summit calendar
+              <h2 id="summit-pipeline-title" className={styles.panelTitle}>
+                Summit pipeline
               </h2>
-              <span className={styles.panelMeta}>3 published</span>
+              <span className={styles.panelMeta}>
+                {publicSummits.length} public · {summits.length} total
+              </span>
             </div>
-            <div className={styles.summitList}>
-              {summits.map((summit) => (
+            {recentSummits.length ? (
+              <div className={styles.summitList}>
+                {recentSummits.map((summit) => {
+                  const tile = dateTileParts(
+                    summit.metadata.startDate,
+                    summit.updatedAt
+                  );
+                  const detail = [
+                    summit.metadata.country,
+                    formatDateRange(
+                      summit.metadata.startDate,
+                      summit.metadata.endDate
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+
+                  return (
+                    <Link
+                      key={summit.id}
+                      href={
+                        summit.statusKey === "public"
+                          ? summitPath(summit.slug)
+                          : "/b-administrator/summits"
+                      }
+                      className={styles.summitRow}
+                      target={
+                        summit.statusKey === "public" ? "_blank" : undefined
+                      }
+                      rel={
+                        summit.statusKey === "public" ? "noreferrer" : undefined
+                      }
+                    >
+                      <span className={styles.dateTile} aria-hidden="true">
+                        <span>{tile.month}</span>
+                        <strong>{tile.day}</strong>
+                      </span>
+                      <span className={styles.summitInfo}>
+                        <strong>{summit.name}</strong>
+                        <small>
+                          {detail} · {summit.page.name}
+                        </small>
+                      </span>
+                      <span
+                        className={statusPillClass(summit.statusKey)}
+                      >
+                        {SUMMIT_STATUS_LABELS[summit.statusKey]}
+                      </span>
+                      <span className={styles.rowArrow} aria-hidden="true">
+                        <ArrowUpRightIcon />
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className={styles.overviewEmpty}>
+                <strong>No summits yet</strong>
+                <p>
+                  Create a summit from an enabled HTML page to start the
+                  calendar.
+                </p>
                 <Link
-                  key={summit.href}
-                  href={summit.href}
-                  className={styles.summitRow}
+                  href="/b-administrator/summits"
+                  className={styles.buttonSecondary}
                 >
-                  <span className={styles.dateTile} aria-hidden="true">
-                    <span>{summit.month}</span>
-                    <strong>{summit.day}</strong>
-                  </span>
-                  <span className={styles.summitInfo}>
-                    <strong>{summit.title}</strong>
-                    <small>{summit.detail}</small>
-                  </span>
-                  <span className={styles.statusPill}>Published</span>
-                  <span className={styles.rowArrow} aria-hidden="true">
-                    <ArrowUpRightIcon />
-                  </span>
+                  <PlusIcon />
+                  New summit
                 </Link>
-              ))}
+              </div>
+            )}
+          </section>
+
+          <section
+            className={styles.panel}
+            aria-labelledby="launch-pipeline-title"
+          >
+            <div className={styles.panelHeader}>
+              <h2 id="launch-pipeline-title" className={styles.panelTitle}>
+                Launch pipeline
+              </h2>
+              <span className={styles.panelMeta}>
+                {publicLaunches.length} public · {launches.length} total
+              </span>
             </div>
+            {recentLaunches.length ? (
+              <div className={styles.summitList}>
+                {recentLaunches.map((launch) => {
+                  const tile = dateTileParts(
+                    launch.metadata.launchDate,
+                    launch.updatedAt
+                  );
+                  const detail =
+                    [
+                      launch.metadata.company,
+                      launch.metadata.category,
+                      launch.metadata.launchDate
+                        ? formatDateRange(launch.metadata.launchDate)
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || `Updated ${formatDate(launch.updatedAt)}`;
+
+                  return (
+                    <Link
+                      key={launch.id}
+                      href={
+                        launch.statusKey === "public"
+                          ? launchPath(launch.slug)
+                          : "/b-administrator/launches"
+                      }
+                      className={styles.summitRow}
+                      target={
+                        launch.statusKey === "public" ? "_blank" : undefined
+                      }
+                      rel={
+                        launch.statusKey === "public" ? "noreferrer" : undefined
+                      }
+                    >
+                      <span className={styles.dateTile} aria-hidden="true">
+                        <span>{tile.month}</span>
+                        <strong>{tile.day}</strong>
+                      </span>
+                      <span className={styles.summitInfo}>
+                        <strong>{launch.name}</strong>
+                        <small>
+                          {detail} · {launch.page.name}
+                        </small>
+                      </span>
+                      <span
+                        className={statusPillClass(launch.statusKey)}
+                      >
+                        {LAUNCH_STATUS_LABELS[launch.statusKey]}
+                      </span>
+                      <span className={styles.rowArrow} aria-hidden="true">
+                        <ArrowUpRightIcon />
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className={styles.overviewEmpty}>
+                <strong>No launches yet</strong>
+                <p>
+                  Create a product launch from a categorized builder page and
+                  move it through draft, review, and public.
+                </p>
+                <Link
+                  href="/b-administrator/launches"
+                  className={styles.buttonSecondary}
+                >
+                  <PlusIcon />
+                  New launch
+                </Link>
+              </div>
+            )}
           </section>
         </div>
 
@@ -258,15 +607,12 @@ export default function AdministratorOverviewPage() {
             <div className={styles.quickList}>
               {quickActions.map((action) => {
                 const Icon = action.icon;
-                const external = action.href === "/";
 
                 return (
                   <Link
                     key={action.href}
                     href={action.href}
                     className={styles.quickAction}
-                    target={external ? "_blank" : undefined}
-                    rel={external ? "noreferrer" : undefined}
                   >
                     <span className={styles.quickIcon} aria-hidden="true">
                       <Icon />
@@ -286,45 +632,41 @@ export default function AdministratorOverviewPage() {
 
           <TemplateWorkspace />
 
-          <section className={styles.panel} aria-labelledby="builder-note-title">
+          <section
+            className={styles.panel}
+            aria-labelledby="page-categories-title"
+          >
             <div className={styles.panelHeader}>
-              <h2 id="builder-note-title" className={styles.panelTitle}>
-                Builder output
+              <h2 id="page-categories-title" className={styles.panelTitle}>
+                Page categories
               </h2>
-              <CodeIcon className={styles.quickArrow} />
+              <Link
+                href="/b-administrator/pages"
+                className={styles.panelHeaderLink}
+              >
+                Manage pages
+                <ArrowUpRightIcon />
+              </Link>
             </div>
-            <div className={styles.workspacePanel}>
-              <div className={styles.workspaceIntro}>
-                <div>
-                  <h3>HTML pages, ready to ship</h3>
-                  <p>
-                    Edit the source directly or change text, links, and images
-                    inside the live preview, then download the finished markup.
-                  </p>
-                </div>
-                <span className={styles.quickIcon} aria-hidden="true">
-                  <PageIcon />
-                </span>
-              </div>
-              <div className={styles.savedList}>
-                <div className={styles.savedRow}>
-                  <span className={styles.savedRowMain}>
-                    <strong>Live sandboxed preview</strong>
-                    <small>
-                      Scripts stay off while styles, images, and in-place edits
-                      render immediately.
-                    </small>
+            <div className={styles.categoryList}>
+              {categoryStats.map((item) => (
+                <Link
+                  key={item.category}
+                  href="/b-administrator/pages"
+                  className={styles.categoryRow}
+                >
+                  <span className={styles.categoryBadge}>{item.category}</span>
+                  <span className={styles.categoryInfo}>
+                    <strong>
+                      {item.total} {item.total === 1 ? "page" : "pages"}
+                    </strong>
+                    <small>{item.enabled} enabled</small>
                   </span>
-                </div>
-                <div className={styles.savedRow}>
-                  <span className={styles.savedRowMain}>
-                    <strong>route-name.html</strong>
-                    <small>
-                      Download the exact HTML source as a single file.
-                    </small>
+                  <span className={styles.categoryArrow} aria-hidden="true">
+                    <ArrowUpRightIcon />
                   </span>
-                </div>
-              </div>
+                </Link>
+              ))}
             </div>
           </section>
         </div>
@@ -334,7 +676,7 @@ export default function AdministratorOverviewPage() {
         <span>
           <strong>B-Administrator</strong> · FirmExpo internal workspace
         </span>
-        <span>Database drafts · No publishing pipeline connected</span>
+        <span>Live database · Summits, launches, dealerships &amp; builder pages</span>
         <CodeBoosterCredit tone="light" compact />
       </footer>
     </div>

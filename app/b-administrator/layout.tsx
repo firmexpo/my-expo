@@ -13,7 +13,8 @@ export const metadata: Metadata = {
     default: "Overview",
     template: "%s · B-Administrator",
   },
-  description: "Private FirmExpo administration and page template workspace.",
+  description:
+    "Private FirmExpo administration for summits, launches, dealerships, and categorized builder pages.",
   robots: {
     index: false,
     follow: false,

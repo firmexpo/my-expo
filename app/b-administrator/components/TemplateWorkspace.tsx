@@ -133,6 +133,7 @@ export default function TemplateWorkspace() {
                   >
                     <strong>{template.name}</strong>
                     <small>
+                      {template.category} ·{" "}
                       {template.html.trim()
                         ? `${htmlLineCount(template.html)} HTML lines`
                         : "empty HTML"}{" "}
