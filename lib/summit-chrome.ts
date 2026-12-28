@@ -616,7 +616,7 @@ const socials = [
   { name: "X", href: site.twitter, mobileSrc: "/svg/icon-x.svg" },
 ];
 
-export type SiteChromeSection = "summits" | "launches";
+export type SiteChromeSection = "summits" | "launches" | "events";
 
 function headerLink(
   href: string,
@@ -640,6 +640,7 @@ function buildSummitHeaderHtml(
     <a href="/">Home</a>
     ${headerLink("/summits", "Summits", "summits", active)}
     ${headerLink("/launches", "Launches", "launches", active)}
+    ${headerLink("/events", "Events", "events", active)}
     <a href="/dealerships">Dealerships</a>
     <a href="/about">About</a>
     <!--a href="mailto:${site.email}">Contact</a -->
@@ -686,6 +687,7 @@ function buildDesktopFooterHtml(): string {
           <span class="fx-gen-bottom-links">
             <a href="/summits">Summits</a>
             <a href="/launches">Launches</a>
+            <a href="/events">Events</a>
             <a href="/dealerships">Dealerships</a>
             <a href="/about">About</a>
             <a href="/demo">Demo</a>
@@ -726,6 +728,7 @@ function buildMobileFooterHtml(): string {
         <nav aria-label="Footer" class="fx-mobile-links">
           <a href="/summits">Summits</a>
           <a href="/launches">Launches</a>
+          <a href="/events">Events</a>
           <a href="/dealerships">Dealerships</a>
           <a href="/about">About</a>
           <a href="/demo">Demo</a>

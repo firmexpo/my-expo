@@ -255,6 +255,8 @@ export default async function DealerProfilePage({ params }: PageProps) {
           <nav className={dealerStyles.nav} aria-label="Primary">
             <Link href="/">Home</Link>
             <Link href="/summits">Summits</Link>
+            <Link href="/launches">Launches</Link>
+            <Link href="/events">Events</Link>
             <Link
               href="/dealerships"
               className={dealerStyles.active}

@@ -167,6 +167,9 @@ export default function PageBuilderTable() {
                   updated.linkedSummitCount ?? item.linkedSummitCount,
                 linkedLaunchCount:
                   updated.linkedLaunchCount ?? item.linkedLaunchCount,
+                linkedBusinessEventCount:
+                  updated.linkedBusinessEventCount ??
+                  item.linkedBusinessEventCount,
               }
             : item
         )
@@ -207,6 +210,9 @@ export default function PageBuilderTable() {
                   updated.linkedSummitCount ?? item.linkedSummitCount,
                 linkedLaunchCount:
                   updated.linkedLaunchCount ?? item.linkedLaunchCount,
+                linkedBusinessEventCount:
+                  updated.linkedBusinessEventCount ??
+                  item.linkedBusinessEventCount,
               }
             : item
         )
@@ -359,6 +365,8 @@ export default function PageBuilderTable() {
                       deletingId !== null;
                     const linkedSummits = record.linkedSummitCount ?? 0;
                     const linkedLaunches = record.linkedLaunchCount ?? 0;
+                    const linkedBusinessEvents =
+                      record.linkedBusinessEventCount ?? 0;
                     const linkedSummary = [
                       linkedSummits > 0
                         ? `${linkedSummits} summit${linkedSummits === 1 ? "" : "s"}`
@@ -366,13 +374,18 @@ export default function PageBuilderTable() {
                       linkedLaunches > 0
                         ? `${linkedLaunches} launch${linkedLaunches === 1 ? "" : "es"}`
                         : "",
+                      linkedBusinessEvents > 0
+                        ? `${linkedBusinessEvents} business event${linkedBusinessEvents === 1 ? "" : "s"}`
+                        : "",
                     ]
                       .filter(Boolean)
                       .join(" · ");
                     const keepEnabled =
-                      linkedSummits > 0 || linkedLaunches > 0;
+                      linkedSummits > 0 ||
+                      linkedLaunches > 0 ||
+                      linkedBusinessEvents > 0;
                     const keepEnabledTitle =
-                      "Linked pages must stay enabled. Reassign or delete the summit or launch first.";
+                      "Linked pages must stay enabled. Reassign or delete the summit, launch, or business event first.";
 
                     return (
                       <tr key={record.id} aria-busy={rowBusy}>

@@ -103,6 +103,8 @@ export default function AboutPage() {
           <nav className={styles.nav} aria-label="Primary">
             <Link href="/">Home</Link>
             <Link href="/summits">Summits</Link>
+            <Link href="/launches">Launches</Link>
+            <Link href="/events">Events</Link>
             <Link href="/dealerships">Dealerships</Link>
             {/* <Link href="/demo">Demo</Link> */}
             <Link href="/about" className={styles.active} aria-current="page">

@@ -44,6 +44,7 @@ export default function Footer({ style }: { style?: CSSProperties }) {
       <span style={{ display: "flex", gap: 24 }}>
         <Link href="/summits" style={{ color: "inherit", textDecoration: "none" }}>Summits</Link>
         <Link href="/launches" style={{ color: "inherit", textDecoration: "none" }}>Launches</Link>
+        <Link href="/events" style={{ color: "inherit", textDecoration: "none" }}>Events</Link>
         <Link href="/dealerships" style={{ color: "inherit", textDecoration: "none" }}>Dealerships</Link>
         <Link href="/about" style={{ color: "inherit", textDecoration: "none" }}>About</Link>
         <Link href="/demo" style={{ color: "inherit", textDecoration: "none" }}>Demo</Link>

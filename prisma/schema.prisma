@@ -37,6 +37,13 @@ enum LaunchStatus {
   PUBLIC
 }
 
+enum BusinessEventStatus {
+  DRAFT
+  PENDING
+  REVIEW
+  PUBLIC
+}
+
 enum DealerStatus {
   DRAFT
   PUBLIC
@@ -64,6 +71,8 @@ model AdminUser {
   updatedSummits          Summit[]          @relation("SummitUpdatedBy")
   createdLaunches         Launch[]          @relation("LaunchCreatedBy")
   updatedLaunches         Launch[]          @relation("LaunchUpdatedBy")
+  createdBusinessEvents   BusinessEvent[]   @relation("BusinessEventCreatedBy")
+  updatedBusinessEvents   BusinessEvent[]   @relation("BusinessEventUpdatedBy")
   createdDealers          Dealer[]          @relation("DealerCreatedBy")
   updatedDealers          Dealer[]          @relation("DealerUpdatedBy")
   updatedGlobalSettings   GlobalSetting[]   @relation("GlobalSettingUpdatedBy")
@@ -103,6 +112,7 @@ model PageBuilderPage {
   updatedBy           AdminUser?        @relation("PageBuilderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   summits             Summit[]
   launches            Launch[]
+  businessEvents      BusinessEvent[]
 
   @@index([category])
   @@index([status])
@@ -156,6 +166,29 @@ model Launch {
   @@index([createdById])
   @@index([updatedById])
   @@map("launches")
+}
+
+model BusinessEvent {
+  id          String              @id @default(cuid())
+  name        String              @db.VarChar(160)
+  slug        String              @unique @db.VarChar(191)
+  status      BusinessEventStatus @default(DRAFT)
+  metadata    Json
+  pageId      String              @db.VarChar(191)
+  createdById String?             @db.VarChar(191)
+  updatedById String?             @db.VarChar(191)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  page        PageBuilderPage     @relation(fields: [pageId], references: [id], onDelete: Restrict)
+  createdBy   AdminUser?          @relation("BusinessEventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy   AdminUser?          @relation("BusinessEventUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([pageId])
+  @@index([updatedAt])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("business_events")
 }
 
 model Dealer {

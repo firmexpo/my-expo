@@ -148,6 +148,35 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
   if (!validPageId(id)) return invalidIdResponse();
 
   try {
+    const existing = await prisma.pageBuilderPage.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        mode: true,
+        _count: {
+          select: { summits: true, launches: true, businessEvents: true },
+        },
+      },
+    });
+    if (!existing || existing.mode !== PrismaPageBuilderMode.HTML) {
+      return invalidIdResponse();
+    }
+
+    if (
+      existing._count.summits > 0 ||
+      existing._count.launches > 0 ||
+      existing._count.businessEvents > 0
+    ) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "This page is used by a summit, launch, or business event. Reassign or delete it first.",
+        },
+        { status: 409 }
+      );
+    }
+
     const result = await prisma.pageBuilderPage.deleteMany({
       where: { id, mode: PrismaPageBuilderMode.HTML },
     });
@@ -163,7 +192,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
         {
           ok: false,
           error:
-            "This page is used by a summit or launch. Reassign or delete it first.",
+            "This page is used by a summit, launch, or business event. Reassign or delete it first.",
         },
         { status: 409 }
       );

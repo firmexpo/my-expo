@@ -64,7 +64,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       select: {
         id: true,
         mode: true,
-        _count: { select: { summits: true, launches: true } },
+        _count: { select: { summits: true, launches: true, businessEvents: true } },
       },
     });
     if (!existing || existing.mode !== PrismaPageBuilderMode.HTML) {
@@ -73,13 +73,15 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     if (
       parsed.data !== "enabled" &&
-      (existing._count.summits > 0 || existing._count.launches > 0)
+      (existing._count.summits > 0 ||
+        existing._count.launches > 0 ||
+        existing._count.businessEvents > 0)
     ) {
       return NextResponse.json(
         {
           ok: false,
           error:
-            "This page is linked to a summit or launch and must stay enabled. Reassign or delete it first.",
+            "This page is linked to a summit, launch, or business event and must stay enabled. Reassign or delete it first.",
         },
         { status: 409 }
       );
@@ -94,7 +96,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         updatedAt: now,
       },
       include: {
-        _count: { select: { summits: true, launches: true } },
+        _count: { select: { summits: true, launches: true, businessEvents: true } },
       },
     });
 
@@ -103,7 +105,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       data: serializePageBuilderRow(
         row,
         row._count.summits,
-        row._count.launches
+        row._count.launches,
+        row._count.businessEvents,
       ),
     });
   } catch (error) {

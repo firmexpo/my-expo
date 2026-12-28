@@ -258,6 +258,7 @@ export default async function LaunchesPage() {
             <Link href="/launches" className={styles.active} aria-current="page">
               Launches
             </Link>
+            <Link href="/events">Events</Link>
             <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
           </nav>

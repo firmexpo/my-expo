@@ -17,6 +17,7 @@ export type PageBuilderRecord = TemplateDocument & {
   status: PageStatus;
   linkedSummitCount?: number;
   linkedLaunchCount?: number;
+  linkedBusinessEventCount?: number;
 };
 
 export const SAMPLE_HTML_PAGE = `<!doctype html>

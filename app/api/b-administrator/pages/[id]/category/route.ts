@@ -74,7 +74,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         updatedAt: new Date(),
       },
       include: {
-        _count: { select: { summits: true, launches: true } },
+        _count: { select: { summits: true, launches: true, businessEvents: true } },
       },
     });
 
@@ -83,7 +83,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       data: serializePageBuilderRow(
         row,
         row._count.summits,
-        row._count.launches
+        row._count.launches,
+        row._count.businessEvents,
       ),
     });
   } catch (error) {

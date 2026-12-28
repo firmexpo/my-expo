@@ -40,6 +40,12 @@ const workspaceLinks: Array<{
     exact: false,
   },
   {
+    href: "/b-administrator/events",
+    label: "Business Events",
+    icon: CalendarIcon,
+    exact: false,
+  },
+  {
     href: "/b-administrator/dealerships",
     label: "Dealerships",
     icon: DealerIcon,
@@ -76,6 +82,11 @@ const siteLinks = [
     href: "/launches",
     label: "Launch index",
     icon: SparkIcon,
+  },
+  {
+    href: "/events",
+    label: "Events",
+    icon: CalendarIcon,
   },
   {
     href: "/dealerships",

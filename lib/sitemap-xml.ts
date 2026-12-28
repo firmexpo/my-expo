@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
+import { getPublicBusinessEventSitemapEntries } from "@/app/lib/business-event-service";
 import { getPublicDealerSitemapEntries } from "@/app/lib/dealer-service";
 import { getPublicLaunchSitemapEntries } from "@/app/lib/launch-service";
 import { getPublicSummitSitemapEntries } from "@/app/lib/summit-service";
+import { businessEventPath } from "@/lib/business-events";
 import { dealerProfilePath } from "@/lib/dealers";
 import { launchPath } from "@/lib/launches";
 import { site } from "@/lib/site";
@@ -113,6 +115,20 @@ export async function buildLaunchSitemapXml(): Promise<string> {
       priority: 0.7,
     })
   );
+
+  return renderUrlSet(entries);
+}
+
+export async function buildBusinessEventSitemapXml(): Promise<string> {
+  const base = site.url.replace(/\/$/, "");
+  const entries = (
+    await getPublicBusinessEventSitemapEntries().catch(() => [])
+  ).map((event) => ({
+    url: `${base}${businessEventPath(event.slug)}`,
+    lastModified: event.updatedAt,
+    changeFrequency: "weekly" as const,
+    priority: 0.7,
+  }));
 
   return renderUrlSet(entries);
 }

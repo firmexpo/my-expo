@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     template: "%s · B-Administrator",
   },
   description:
-    "Private FirmExpo administration for summits, launches, dealerships, and categorized builder pages.",
+    "Private FirmExpo administration for summits, launches, business events, dealerships, and categorized builder pages.",
   robots: {
     index: false,
     follow: false,

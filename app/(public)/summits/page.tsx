@@ -423,6 +423,7 @@ export default async function SummitsPage() {
               Summits
             </Link>
             <Link href="/launches">Launches</Link>
+            <Link href="/events">Events</Link>
             <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
           </nav>

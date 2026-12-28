@@ -1,6 +1,7 @@
 export const PAGE_BUILDER_CATEGORIES = [
   "Summits",
   "Launches",
+  "Business Events",
   "Dealerships",
   "General",
 ] as const;

@@ -27,7 +27,8 @@ export function pageStatusToDb(status: PageStatus): PrismaPageBuilderStatus {
 export function serializePageBuilderRow(
   row: PageBuilderPage,
   linkedSummitCount?: number,
-  linkedLaunchCount?: number
+  linkedLaunchCount?: number,
+  linkedBusinessEventCount?: number
 ): PageBuilderRecord {
   if (row.mode !== PrismaPageBuilderMode.HTML) {
     throw new Error(`Page builder record ${row.id} is not an HTML page.`);
@@ -47,5 +48,8 @@ export function serializePageBuilderRow(
     updatedAt: row.updatedAt.toISOString(),
     ...(linkedSummitCount === undefined ? {} : { linkedSummitCount }),
     ...(linkedLaunchCount === undefined ? {} : { linkedLaunchCount }),
+    ...(linkedBusinessEventCount === undefined
+      ? {}
+      : { linkedBusinessEventCount }),
   };
 }

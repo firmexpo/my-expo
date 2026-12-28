@@ -200,6 +200,7 @@ export function MobileFooter() {
           <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[14px] tracking-[0.08em] text-white/80 sm:text-[15px]">
             <Link href="/summits" className="transition-colors hover:text-white">Summits</Link>
             <Link href="/launches" className="transition-colors hover:text-white">Launches</Link>
+            <Link href="/events" className="transition-colors hover:text-white">Events</Link>
             <Link href="/dealerships" className="transition-colors hover:text-white">Dealerships</Link>
             <Link href="/about" className="transition-colors hover:text-white">About</Link>
             <Link href="/demo" className="transition-colors hover:text-white">Demo</Link>

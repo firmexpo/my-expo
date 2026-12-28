@@ -10,6 +10,7 @@ import CodeBoosterCredit from "@/components/CodeBoosterCredit";
 import { prisma } from "@/lib/prisma";
 import { summitStatusFromDb } from "@/app/lib/summit-service";
 import { launchStatusFromDb } from "@/app/lib/launch-service";
+import { businessEventStatusFromDb } from "@/app/lib/business-event-service";
 import {
   PAGE_BUILDER_CATEGORIES,
   normalizePageBuilderCategory,
@@ -19,6 +20,11 @@ import {
   launchPath,
   normalizeLaunchMetadata,
 } from "@/lib/launches";
+import {
+  BUSINESS_EVENT_STATUS_LABELS,
+  businessEventPath,
+  normalizeBusinessEventMetadata,
+} from "@/lib/business-events";
 import {
   SUMMIT_STATUS_LABELS,
   normalizeSummitMetadata,
@@ -73,6 +79,12 @@ const quickActions = [
     label: "Manage launches",
     note: "Link categorized pages, edit metadata, and publish launch URLs.",
     icon: SparkIcon,
+  },
+  {
+    href: "/b-administrator/events",
+    label: "Manage business events",
+    note: "Link categorized pages, edit metadata, and publish event URLs.",
+    icon: CalendarIcon,
   },
   {
     href: "/b-administrator/dealerships",
@@ -152,13 +164,23 @@ function truncateText(value: string, maxLength = 190): string {
 }
 
 export default async function AdministratorOverviewPage() {
-  const [summitRows, launchRows, dealerTotal, dealerPublic, pageRows] =
-    await Promise.all([
+  const [
+    summitRows,
+    launchRows,
+    businessEventRows,
+    dealerTotal,
+    dealerPublic,
+    pageRows,
+  ] = await Promise.all([
       prisma.summit.findMany({
         include: { page: { select: { name: true, category: true } } },
         orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       }),
       prisma.launch.findMany({
+        include: { page: { select: { name: true, category: true } } },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      }),
+      prisma.businessEvent.findMany({
         include: { page: { select: { name: true, category: true } } },
         orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       }),
@@ -187,9 +209,17 @@ export default async function AdministratorOverviewPage() {
     metadata: normalizeLaunchMetadata(row.metadata),
     statusKey: launchStatusFromDb(row.status),
   }));
+  const businessEvents = businessEventRows.map((row) => ({
+    ...row,
+    metadata: normalizeBusinessEventMetadata(row.metadata),
+    statusKey: businessEventStatusFromDb(row.status),
+  }));
 
   const publicSummits = summits.filter((row) => row.statusKey === "public");
   const publicLaunches = launches.filter((row) => row.statusKey === "public");
+  const publicBusinessEvents = businessEvents.filter(
+    (row) => row.statusKey === "public"
+  );
   const enabledPages = pageRows.filter(
     (row) => row.status === PageBuilderStatus.ENABLED
   );
@@ -222,6 +252,13 @@ export default async function AdministratorOverviewPage() {
       note: launches.length
         ? `${publicLaunches.length} public · ${launches.length - publicLaunches.length} in pipeline`
         : "No product launches yet",
+    },
+    {
+      value: formatStat(businessEvents.length),
+      label: "Business events",
+      note: businessEvents.length
+        ? `${publicBusinessEvents.length} public · ${businessEvents.length - publicBusinessEvents.length} in pipeline`
+        : "No business events yet",
     },
     {
       value: formatStat(dealerTotal),
@@ -273,6 +310,9 @@ export default async function AdministratorOverviewPage() {
   const recentLaunches = [...launches]
     .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())
     .slice(0, 4);
+  const recentBusinessEvents = [...businessEvents]
+    .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())
+    .slice(0, 4);
 
   return (
     <div className={styles.page}>
@@ -281,8 +321,8 @@ export default async function AdministratorOverviewPage() {
           <p className={styles.eyebrow}>Workspace overview</p>
           <h1 className={styles.pageTitle}>Everything behind the showcase.</h1>
           <p className={styles.pageLead}>
-            Keep summits, product launches, dealerships, and the categorized
-            HTML pages behind them current from one workspace.
+            Keep summits, product launches, business events, dealerships, and
+            the categorized HTML pages behind them current from one workspace.
           </p>
         </div>
         <div className={styles.headerActions}>
@@ -418,7 +458,7 @@ export default async function AdministratorOverviewPage() {
                 </span>
                 <small>
                   {summits.length} summits · {launches.length} launches ·{" "}
-                  {pageRows.length} builder pages
+                  {businessEvents.length} business events · {pageRows.length} builder pages
                 </small>
               </div>
             </div>
@@ -594,6 +634,99 @@ export default async function AdministratorOverviewPage() {
               </div>
             )}
           </section>
+
+          <section
+            className={styles.panel}
+            aria-labelledby="business-event-pipeline-title"
+          >
+            <div className={styles.panelHeader}>
+              <h2
+                id="business-event-pipeline-title"
+                className={styles.panelTitle}
+              >
+                Business events pipeline
+              </h2>
+              <span className={styles.panelMeta}>
+                {publicBusinessEvents.length} public · {businessEvents.length} total
+              </span>
+            </div>
+            {recentBusinessEvents.length ? (
+              <div className={styles.summitList}>
+                {recentBusinessEvents.map((businessEvent) => {
+                  const tile = dateTileParts(
+                    businessEvent.metadata.startDate,
+                    businessEvent.updatedAt
+                  );
+                  const detail =
+                    [
+                      businessEvent.metadata.country,
+                      formatDateRange(
+                        businessEvent.metadata.startDate,
+                        businessEvent.metadata.endDate
+                      ),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || `Updated ${formatDate(businessEvent.updatedAt)}`;
+
+                  return (
+                    <Link
+                      key={businessEvent.id}
+                      href={
+                        businessEvent.statusKey === "public"
+                          ? businessEventPath(businessEvent.slug)
+                          : "/b-administrator/events"
+                      }
+                      className={styles.summitRow}
+                      target={
+                        businessEvent.statusKey === "public"
+                          ? "_blank"
+                          : undefined
+                      }
+                      rel={
+                        businessEvent.statusKey === "public"
+                          ? "noreferrer"
+                          : undefined
+                      }
+                    >
+                      <span className={styles.dateTile} aria-hidden="true">
+                        <span>{tile.month}</span>
+                        <strong>{tile.day}</strong>
+                      </span>
+                      <span className={styles.summitInfo}>
+                        <strong>{businessEvent.name}</strong>
+                        <small>
+                          {detail} · {businessEvent.page.name}
+                        </small>
+                      </span>
+                      <span
+                        className={statusPillClass(businessEvent.statusKey)}
+                      >
+                        {BUSINESS_EVENT_STATUS_LABELS[businessEvent.statusKey]}
+                      </span>
+                      <span className={styles.rowArrow} aria-hidden="true">
+                        <ArrowUpRightIcon />
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className={styles.overviewEmpty}>
+                <strong>No business events yet</strong>
+                <p>
+                  Create a business event from a categorized builder page and
+                  publish it to the public events index.
+                </p>
+                <Link
+                  href="/b-administrator/events"
+                  className={styles.buttonSecondary}
+                >
+                  <PlusIcon />
+                  New business event
+                </Link>
+              </div>
+            )}
+          </section>
         </div>
 
         <div className={styles.sideColumn}>
@@ -676,7 +809,7 @@ export default async function AdministratorOverviewPage() {
         <span>
           <strong>B-Administrator</strong> · FirmExpo internal workspace
         </span>
-        <span>Live database · Summits, launches, dealerships &amp; builder pages</span>
+        <span>Live database · Summits, launches, business events, dealerships &amp; builder pages</span>
         <CodeBoosterCredit tone="light" compact />
       </footer>
     </div>

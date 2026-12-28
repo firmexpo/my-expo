@@ -2,7 +2,7 @@ import type { PageBuilderCategory } from "@/lib/page-builder-categories";
 
 import { site } from "./site";
 import { normalizeSummitThumbnailSource } from "./site-settings";
-import { injectSummitChrome } from "./summit-chrome";
+import { injectSummitChrome, type SiteChromeSection } from "./summit-chrome";
 
 export const SUMMIT_STATUSES = [
   "draft",
@@ -489,7 +489,13 @@ export type SummitRenderFallback = {
   name: string;
   slug: string;
   globalThumbnailUrl?: string;
+  pathPrefix?: string;
 };
+
+function fallbackPublicPath(fallback: SummitRenderFallback): string {
+  const prefix = (fallback.pathPrefix ?? "/summits").replace(/\/+$/, "");
+  return `${prefix}/${fallback.slug}`;
+}
 
 function buildDefaultSummitJsonLd(
   metadata: SummitMetadata,
@@ -498,7 +504,7 @@ function buildDefaultSummitJsonLd(
   const title = cleanString(metadata.title) || fallback.name;
   const description = cleanString(metadata.description);
   const canonical = absoluteUrl(
-    cleanString(metadata.alternates?.canonical) || summitPath(fallback.slug)
+    cleanString(metadata.alternates?.canonical) || fallbackPublicPath(fallback)
   );
   const image = getFirstSummitImage(metadata, fallback.globalThumbnailUrl);
   const geo = metadata.geo;
@@ -578,7 +584,7 @@ function renderMetadataTags(
   const description = cleanString(metadata.description);
   const keywords = metadata.keywords?.filter(Boolean).join(", ");
   const canonical = absoluteUrl(
-    cleanString(metadata.alternates?.canonical) || summitPath(fallback.slug)
+    cleanString(metadata.alternates?.canonical) || fallbackPublicPath(fallback)
   );
   const geoRegion = cleanString(metadata.geo?.region);
   const geoPlacename = cleanString(metadata.geo?.placename);
@@ -818,9 +824,11 @@ ${withMetadata.replace(/^\s*<!doctype[^>]*>\s*/i, "")}
 export function buildSummitHtml(
   pageHtml: string,
   metadataInput: unknown,
-  fallback: SummitRenderFallback
+  fallback: SummitRenderFallback,
+  chromeSection: SiteChromeSection = "summits"
 ): string {
   return injectSummitChrome(
-    buildSummitDocument(pageHtml, metadataInput, fallback)
+    buildSummitDocument(pageHtml, metadataInput, fallback),
+    chromeSection
   );
 }

@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
       prisma.pageBuilderPage.findMany({
         where,
         include: {
-          _count: { select: { summits: true, launches: true } },
+          _count: { select: { summits: true, launches: true, businessEvents: true } },
         },
         orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
         skip: (page - 1) * pageSize,
@@ -78,7 +78,8 @@ export async function GET(request: NextRequest) {
       serializePageBuilderRow(
         row,
         row._count.summits,
-        row._count.launches
+        row._count.launches,
+        row._count.businessEvents,
       )
     );
 
