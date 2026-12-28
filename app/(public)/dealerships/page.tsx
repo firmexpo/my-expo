@@ -19,6 +19,7 @@ import {
 } from "@/lib/dealership-seo";
 import { site } from "@/lib/site";
 import DealerDirectory from "./DealerDirectory";
+import SlideUpGuide from "@/components/SlideUpGuide";
 import styles from "./dealerships.module.css";
 
 export const dynamic = "force-dynamic";
@@ -236,38 +237,16 @@ export default async function DealershipsPage() {
 
         <DealerDirectory dealers={publicDealers} />
 
-        <section className={styles.faq} aria-labelledby="dealer-faq-title" style={{ display: "none" }}>
-          <div className={styles.faqInner}>
-            <div className={styles.faqHeader}>
-              <div>
-                <p className={styles.sectionKicker}>
-                  Dealership directory guide
-                </p>
-                <h2 id="dealer-faq-title" className={styles.h2}>
-                  Dealers, suppliers &amp; <span>answers.</span>
-                </h2>
-              </div>
-              <p className={styles.faqIntro}>
-                What buyers and dealers need to know about finding, comparing,
-                and listing industrial suppliers on FirmExpo.
-              </p>
-            </div>
-
-            <div className={styles.faqGrid}>
-              {DEALERSHIP_FAQS.map((faq, index) => (
-                <article key={faq.question} className={styles.faqItem}>
-                  <span className={styles.faqNumber} aria-hidden="true">
-                    {formatCount(index + 1)}
-                  </span>
-                  <div>
-                    <h3>{faq.question}</h3>
-                    <p>{faq.answer}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+        <SlideUpGuide
+          kicker="Dealership directory guide"
+          titleLead="Dealers, suppliers &"
+          titleAccent="answers."
+          teaserText="Quick answers for buyers and dealers on searching, comparing, and listing on FirmExpo."
+          sheetIntro="What buyers and dealers need to know about finding, comparing, and listing industrial suppliers on FirmExpo."
+          openLabel="Open directory guide"
+          closeLabel="Close dealership directory guide"
+          faqs={DEALERSHIP_FAQS}
+        />
 
         <section className={styles.cta}>
           <div className={styles.ctaInner}>

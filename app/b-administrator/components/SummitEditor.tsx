@@ -8,6 +8,7 @@ import {
   BuilderIcon,
   CheckIcon,
   EyeIcon,
+  EyeOffIcon,
   SaveIcon,
 } from "./AdminIcons";
 import {
@@ -19,12 +20,17 @@ import { fetchPageBuilderPage } from "../lib/page-builder-api";
 import { injectPreviewCompatibilityStyles } from "../lib/page-preview";
 import { usePreviewTailwindCss } from "../lib/use-preview-tailwind";
 import { fetchSiteSettings } from "../lib/site-settings-api";
-import { validateThumbnailSource } from "@/lib/site-settings";
+import ImageUploader from "./ImageUploader";
+import {
+  MAX_THUMBNAIL_SOURCE_LENGTH,
+  validateThumbnailSource,
+} from "@/lib/site-settings";
 import {
   SUMMIT_STATUSES,
   SUMMIT_STATUS_LABELS,
   isValidSummitSlug,
   buildSummitHtml,
+  isSummitEventPast,
   normalizeSummitMetadata,
   slugifySummitName,
   summitPath,
@@ -547,6 +553,8 @@ export default function SummitEditor({
       : undefined;
   const openGraphUrl = firstImageUrl(openGraphImage);
   const twitterImage = metadata.twitter?.images?.[0] ?? "";
+  const hideFromIndex = metadata.hideFromIndex === true;
+  const eventIsPast = isSummitEventPast(metadata);
 
   return (
     <div className={styles.summitEditor}>
@@ -715,6 +723,57 @@ export default function SummitEditor({
                 </span>
               </label>
 
+              <div
+                className={`${styles.summitField} ${styles.summitFieldWide}`}
+              >
+                <span className={styles.summitFieldLabel}>
+                  Summit index visibility
+                </span>
+                <div className={styles.summitIndexControl}>
+                  <button
+                    type="button"
+                    className={`${styles.summitInlineButton} ${
+                      hideFromIndex && !eventIsPast
+                        ? styles.summitIndexToggleActive
+                        : ""
+                    }`}
+                    onClick={() =>
+                      setMetadataField(
+                        ["hideFromIndex"],
+                        hideFromIndex ? undefined : true
+                      )
+                    }
+                    disabled={saving || eventIsPast}
+                    aria-pressed={eventIsPast || hideFromIndex}
+                    title={
+                      eventIsPast
+                        ? "Past summits stay available at their public URL but are hidden from /summits automatically"
+                        : hideFromIndex
+                          ? "Show this summit in /summits again"
+                          : "Hide this summit from /summits while keeping its public URL live"
+                    }
+                  >
+                    {hideFromIndex && !eventIsPast ? (
+                      <EyeIcon />
+                    ) : (
+                      <EyeOffIcon />
+                    )}
+                    {eventIsPast
+                      ? "Past event — hidden from index"
+                      : hideFromIndex
+                        ? "Show in /summits index"
+                        : "Hide from /summits index"}
+                  </button>
+                  <p className={styles.summitIndexNote}>
+                    {eventIsPast
+                      ? "This event has passed, so it is hidden from /summits automatically. Its public URL stays live for Google and direct links."
+                      : hideFromIndex
+                        ? "Hidden from /summits. Its public URL stays live for Google and direct links."
+                        : "Upcoming events are listed in /summits. Hiding only affects the index; the public URL always stays live."}
+                  </p>
+                </div>
+              </div>
+
               <label className={styles.summitField}>
                 <span className={styles.summitFieldLabel}>Country</span>
                 <input
@@ -872,6 +931,22 @@ export default function SummitEditor({
                   disabled={saving}
                 />
               </label>
+
+              <div className={`${styles.summitField} ${styles.summitFieldWide}`}>
+                <ImageUploader
+                  name="thumbnailUrl"
+                  id="summit-thumbnail"
+                  label="Summit thumbnail"
+                  value={metadata.thumbnailUrl ?? ""}
+                  onChange={(next) =>
+                    setMetadataField(["thumbnailUrl"], next)
+                  }
+                  folder="summits"
+                  maxLength={MAX_THUMBNAIL_SOURCE_LENGTH}
+                  disabled={saving}
+                  hint="Shown on this summit's card in the summit index. Also used as the social image when og:image and twitter:image are not set. Leave empty to use the global thumbnail."
+                />
+              </div>
             </div>
 
             <details className={styles.summitDetails} open>

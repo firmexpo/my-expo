@@ -13,6 +13,7 @@
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/laila": "^5.3.1",
     "@prisma/client": "^6.19.3",

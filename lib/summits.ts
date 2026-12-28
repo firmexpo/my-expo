@@ -75,6 +75,7 @@ export type SummitMetadata = {
   startDate?: string;
   endDate?: string;
   thumbnailUrl?: string;
+  hideFromIndex?: boolean;
   [key: string]: unknown;
 };
 
@@ -127,6 +128,7 @@ const TOP_LEVEL_METADATA_KEYS = new Set([
   "startDate",
   "endDate",
   "thumbnailUrl",
+  "hideFromIndex",
 ]);
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -331,6 +333,7 @@ export function normalizeSummitMetadata(value: unknown): SummitMetadata {
   const startDate = cleanString(record.startDate);
   const endDate = cleanString(record.endDate);
   const thumbnailUrl = normalizeSummitThumbnailSource(record.thumbnailUrl);
+  const hideFromIndex = record.hideFromIndex === true;
 
   if (title) metadata.title = title;
   if (description) metadata.description = description;
@@ -344,6 +347,7 @@ export function normalizeSummitMetadata(value: unknown): SummitMetadata {
   if (startDate) metadata.startDate = startDate;
   if (endDate) metadata.endDate = endDate;
   if (thumbnailUrl) metadata.thumbnailUrl = thumbnailUrl;
+  if (hideFromIndex) metadata.hideFromIndex = true;
 
   return metadata;
 }
@@ -368,6 +372,48 @@ export function isValidSummitSlug(value: string): boolean {
 
 export function summitPath(slug: string): string {
   return `/summits/${slug}`;
+}
+
+function summitEndTimestamp(value: string | undefined): number | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const parsed = Date.parse(`${trimmed}T23:59:59.999Z`);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  const parsed = Date.parse(trimmed);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+export function isSummitEventPast(
+  dates: Pick<SummitMetadata, "startDate" | "endDate">,
+  now: Date = new Date()
+): boolean {
+  const end = summitEndTimestamp(dates.endDate) ?? summitEndTimestamp(dates.startDate);
+  return end !== null && end < now.getTime();
+}
+
+export function isSummitHiddenFromIndex(
+  metadata: SummitMetadata,
+  now: Date = new Date()
+): boolean {
+  return metadata.hideFromIndex === true || isSummitEventPast(metadata, now);
+}
+
+function getSummitThumbnailImage(
+  metadata: SummitMetadata
+): SummitImageDetails | null {
+  const thumbnailUrl = normalizeSummitThumbnailSource(metadata.thumbnailUrl);
+  return thumbnailUrl ? { url: thumbnailUrl } : null;
+}
+
+export function getSummitCardImage(
+  metadata: SummitMetadata,
+  fallbackThumbnailUrl?: string
+): SummitImageDetails | null {
+  const thumbnail = getSummitThumbnailImage(metadata);
+  if (thumbnail) return thumbnail;
+  return getFirstSummitImage(metadata, fallbackThumbnailUrl);
 }
 
 export function getFirstSummitImage(
@@ -396,11 +442,11 @@ export function getFirstSummitImage(
   const cleanedTwitterUrl = cleanString(twitterUrl);
   if (cleanedTwitterUrl) return { url: cleanedTwitterUrl };
 
-  const fallbackThumbnail = normalizeSummitThumbnailSource(fallbackThumbnailUrl);
-  if (fallbackThumbnail) return { url: fallbackThumbnail };
+  const thumbnail = getSummitThumbnailImage(metadata);
+  if (thumbnail) return thumbnail;
 
-  const thumbnailUrl = normalizeSummitThumbnailSource(metadata.thumbnailUrl);
-  return thumbnailUrl ? { url: thumbnailUrl } : null;
+  const fallbackThumbnail = normalizeSummitThumbnailSource(fallbackThumbnailUrl);
+  return fallbackThumbnail ? { url: fallbackThumbnail } : null;
 }
 
 function escapeHtml(value: string): string {

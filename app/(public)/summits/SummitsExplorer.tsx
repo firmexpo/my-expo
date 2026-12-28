@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CountryInfo } from "@/lib/countries";
 import styles from "./summits-index.module.css";
 
@@ -14,6 +14,7 @@ export type SummitIndexEvent = {
   dateLabel: string;
   dateKicker: string;
   startDate?: string;
+  endDate?: string;
   location: string;
   venue?: string;
   country?: string;
@@ -31,7 +32,22 @@ type SummitsExplorerProps = {
   detectedCountry: CountryInfo | null;
 };
 
+const ALL = "all";
 const PAGE_SIZE = 3;
+const MONTHS = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
 
 function parseEventDate(value?: string): number {
   if (!value) return Number.POSITIVE_INFINITY;
@@ -84,36 +100,17 @@ function getCountryKey(event: SummitIndexEvent): string {
   );
 }
 
-function getPaginationItems(
-  currentPage: number,
-  totalPages: number
-): Array<number | "ellipsis"> {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, index) => index + 1);
-  }
-  if (currentPage <= 4) {
-    return [1, 2, 3, 4, 5, "ellipsis", totalPages];
-  }
-  if (currentPage >= totalPages - 3) {
-    return [
-      1,
-      "ellipsis",
-      totalPages - 4,
-      totalPages - 3,
-      totalPages - 2,
-      totalPages - 1,
-      totalPages,
-    ];
-  }
-  return [
-    1,
-    "ellipsis",
-    currentPage - 1,
-    currentPage,
-    currentPage + 1,
-    "ellipsis",
-    totalPages,
-  ];
+function getSummitBadge(event: SummitIndexEvent): {
+  month: string;
+  day: string;
+} {
+  if (!event.startDate) return { month: "NEW", day: "—" };
+  const parsed = new Date(`${event.startDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return { month: "NEW", day: "—" };
+  return {
+    month: MONTHS[parsed.getUTCMonth()],
+    day: String(parsed.getUTCDate()).padStart(2, "0"),
+  };
 }
 
 export default function SummitsExplorer({
@@ -121,8 +118,11 @@ export default function SummitsExplorer({
   detectedCountry,
 }: SummitsExplorerProps) {
   const [search, setSearch] = useState("");
-  const [countryFilter, setCountryFilter] = useState("all");
-  const [page, setPage] = useState(1);
+  const [countryFilter, setCountryFilter] = useState(ALL);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [isMobile, setIsMobile] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const pendingScrollRef = useRef<string | null>(null);
 
   const orderedEvents = useMemo(
     () =>
@@ -156,7 +156,7 @@ export default function SummitsExplorer({
 
   const filteredEvents = useMemo(() => {
     return orderedEvents.filter((event) => {
-      if (countryFilter !== "all" && getCountryKey(event) !== countryFilter) {
+      if (countryFilter !== ALL && getCountryKey(event) !== countryFilter) {
         return false;
       }
       if (searchTokens.length === 0) return true;
@@ -188,27 +188,77 @@ export default function SummitsExplorer({
     [orderedEvents, detectedCountry]
   );
 
-  const totalPages = Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const visibleEvents = filteredEvents.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
-  );
-  const pageItems = getPaginationItems(currentPage, totalPages);
+  const visibleEvents = filteredEvents.slice(0, visibleCount);
+  const hasMore = visibleEvents.length < filteredEvents.length;
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 980px)");
+    const sync = () => setIsMobile(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+    pendingScrollRef.current = null;
+  }, [search, countryFilter]);
+
+  const scrollToSummitCard = useCallback((id: string) => {
+    window.requestAnimationFrame(() => {
+      const element = document.getElementById(`summit-${id}`);
+      if (!element) return;
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+      element.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    const pendingId = pendingScrollRef.current;
+    if (!pendingId) return;
+    pendingScrollRef.current = null;
+    scrollToSummitCard(pendingId);
+  }, [visibleCount, scrollToSummitCard]);
+
+  const loadMore = useCallback(() => {
+    setVisibleCount((current) =>
+      Math.min(current + PAGE_SIZE, filteredEvents.length)
+    );
+  }, [filteredEvents.length]);
+
+  useEffect(() => {
+    if (!isMobile || !hasMore || visibleEvents.length === 0) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
+      },
+      { rootMargin: "320px 0px" }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [isMobile, hasMore, loadMore, visibleEvents.length]);
 
   const selectedCountryLabel =
-    countryFilter === "all"
+    countryFilter === ALL
       ? null
       : countryOptions.find((option) => option.value === countryFilter)?.label ??
         countryFilter;
 
   const hasActiveFilters =
-    search.trim().length > 0 || countryFilter !== "all";
+    search.trim().length > 0 || countryFilter !== ALL;
 
   let detectedHint: string | null = null;
   if (detectedCountry) {
     const detectedKey = detectedCountry.code.toUpperCase();
-    if (countryFilter === "all") {
+    if (countryFilter === ALL) {
       detectedHint =
         detectedMatchCount > 0
           ? `Detected location: ${detectedCountry.name}. Events there are shown first.`
@@ -219,12 +269,11 @@ export default function SummitsExplorer({
   }
 
   const hasSubset = filteredEvents.length !== events.length;
-  const resultNoun =
-    hasSubset || filteredEvents.length !== 1 ? "summits" : "summit";
+  const resultNoun = filteredEvents.length === 1 ? "summit" : "summits";
   const resultSummaryParts = [
-    `${filteredEvents.length}${
-      hasSubset ? ` of ${events.length}` : ""
-    } ${resultNoun}`,
+    `Showing ${visibleEvents.length} of ${filteredEvents.length} ${resultNoun}${
+      hasSubset ? ` · ${events.length} total` : ""
+    }`,
   ];
   if (selectedCountryLabel) {
     resultSummaryParts.push(`in ${selectedCountryLabel}`);
@@ -235,8 +284,18 @@ export default function SummitsExplorer({
 
   function clearFilters() {
     setSearch("");
-    setCountryFilter("all");
-    setPage(1);
+    setCountryFilter(ALL);
+  }
+
+  function jumpToSummit(id: string) {
+    const index = filteredEvents.findIndex((event) => event.id === id);
+    if (index < 0) return;
+    if (index >= visibleCount) {
+      pendingScrollRef.current = id;
+      setVisibleCount(Math.ceil((index + 1) / PAGE_SIZE) * PAGE_SIZE);
+      return;
+    }
+    scrollToSummitCard(id);
   }
 
   return (
@@ -255,7 +314,7 @@ export default function SummitsExplorer({
           </div>
           <p className={styles.indexIntro}>
             Search by summit name, city, venue, or theme, filter by country,
-            and page through every upcoming and newly published summit.
+            and browse every upcoming and newly published summit.
           </p>
         </div>
 
@@ -280,10 +339,7 @@ export default function SummitsExplorer({
                   type="search"
                   className={styles.searchInput}
                   value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(1);
-                  }}
+                  onChange={(event) => setSearch(event.target.value)}
                   placeholder="Summit, city, venue, or topic"
                   autoComplete="off"
                 />
@@ -295,12 +351,9 @@ export default function SummitsExplorer({
               <select
                 className={styles.countrySelect}
                 value={countryFilter}
-                onChange={(event) => {
-                  setCountryFilter(event.target.value);
-                  setPage(1);
-                }}
+                onChange={(event) => setCountryFilter(event.target.value)}
               >
-                <option value="all">All countries</option>
+                <option value={ALL}>All countries</option>
                 {countryOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -309,15 +362,14 @@ export default function SummitsExplorer({
               </select>
             </label>
 
-            {hasActiveFilters ? (
-              <button
-                type="button"
-                className={styles.clearButton}
-                onClick={clearFilters}
-              >
-                Clear filters
-              </button>
-            ) : null}
+            <button
+              type="button"
+              className={styles.clearButton}
+              onClick={clearFilters}
+              disabled={!hasActiveFilters}
+            >
+              Clear filters
+            </button>
           </div>
 
           <div className={styles.explorerMeta}>
@@ -330,69 +382,163 @@ export default function SummitsExplorer({
           </div>
         </div>
 
-        {visibleEvents.length > 0 ? (
-          <div className={styles.summitIndexGrid}>
-            {visibleEvents.map((summit) => (
-              <article key={summit.id} className={styles.summitIndexCard}>
-                <Link
-                  href={summit.href}
-                  className={styles.summitIndexMedia}
-                  aria-label={`View details for ${summit.title}`}
-                >
-                  <img
-                    src={summit.image}
-                    alt={summit.imageAlt}
-                    width={summit.imageWidth}
-                    height={summit.imageHeight}
-                    loading="lazy"
-                  />
-                  <span className={styles.summitIndexDate}>
-                    {summit.dateLabel}
-                  </span>
-                  {isEventInCountry(summit, detectedCountry) ? (
-                    <span className={styles.summitIndexPriority}>
-                      Your country
-                    </span>
-                  ) : null}
-                </Link>
-
-                <div className={styles.summitIndexBody}>
-                  <p className={styles.summitIndexKicker}>
-                    {summit.dateKicker}
-                  </p>
-                  <h3>
-                    <Link href={summit.href}>{summit.title}</Link>
-                  </h3>
-                  {summit.subtitle ? (
-                    <p className={styles.summitIndexSubtitle}>
-                      {summit.subtitle}
-                    </p>
-                  ) : null}
-                  <p className={styles.summitIndexBodyText}>
-                    {summit.summary}
-                  </p>
-
-                  <div className={styles.summitIndexMeta}>
-                    <span>{summit.location}</span>
-                    {summit.venue ? <span>{summit.venue}</span> : null}
-                  </div>
-
-                  {summit.tags.length > 0 ? (
-                    <ul className={styles.summitIndexTags}>
-                      {summit.tags.map((tag) => (
-                        <li key={tag}>{tag}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-
-                  <div className={styles.summitIndexFooter}>
-                    <Link href={summit.href} className={styles.summitIndexLink}>
-                      View summit details <span aria-hidden="true">↗</span>
+        {filteredEvents.length > 0 ? (
+          <div className={styles.directoryLayout}>
+            <div className={styles.directoryMain}>
+              <div className={styles.summitIndexGrid} id="summit-grid">
+                {visibleEvents.map((summit) => (
+                  <article
+                    key={summit.id}
+                    id={`summit-${summit.id}`}
+                    className={styles.summitIndexCard}
+                  >
+                    <Link
+                      href={summit.href}
+                      className={styles.summitIndexMedia}
+                      aria-label={`View details for ${summit.title}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={summit.image}
+                        alt={summit.imageAlt}
+                        width={summit.imageWidth}
+                        height={summit.imageHeight}
+                        loading="lazy"
+                      />
+                      <span className={styles.summitIndexDate}>
+                        {summit.dateLabel}
+                      </span>
+                      {isEventInCountry(summit, detectedCountry) ? (
+                        <span className={styles.summitIndexPriority}>
+                          Your country
+                        </span>
+                      ) : null}
                     </Link>
-                  </div>
+
+                    <div className={styles.summitIndexBody}>
+                      <p className={styles.summitIndexKicker}>
+                        {summit.dateKicker}
+                      </p>
+                      <h3>
+                        <Link href={summit.href}>{summit.title}</Link>
+                      </h3>
+                      {summit.subtitle ? (
+                        <p className={styles.summitIndexSubtitle}>
+                          {summit.subtitle}
+                        </p>
+                      ) : null}
+                      <p className={styles.summitIndexBodyText}>
+                        {summit.summary}
+                      </p>
+
+                      <div className={styles.summitIndexMeta}>
+                        <span>{summit.location}</span>
+                        {summit.venue ? <span>{summit.venue}</span> : null}
+                      </div>
+
+                      {summit.tags.length > 0 ? (
+                        <ul className={styles.summitIndexTags}>
+                          {summit.tags.map((tag) => (
+                            <li key={tag}>{tag}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+
+                      <div className={styles.summitIndexFooter}>
+                        <Link
+                          href={summit.href}
+                          className={styles.summitIndexLink}
+                          aria-label={`View summit details for ${summit.title}`}
+                        >
+                          View summit details{" "}
+                          <span aria-hidden="true">→</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {hasMore ? (
+                <div className={styles.loadMoreWrap}>
+                  {isMobile ? (
+                    <p
+                      className={styles.loadMoreStatus}
+                      role="status"
+                      aria-live="polite"
+                    >
+                      Scroll to load more summits
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.loadMoreButton}
+                      onClick={loadMore}
+                    >
+                      Load more summits{" "}
+                      <span className={styles.loadMoreCount}>
+                        {filteredEvents.length - visibleEvents.length} remaining
+                      </span>
+                    </button>
+                  )}
+                  <div
+                    ref={sentinelRef}
+                    className={styles.loadSentinel}
+                    aria-hidden="true"
+                  />
                 </div>
-              </article>
-            ))}
+              ) : null}
+            </div>
+
+            <aside
+              className={styles.quickScroll}
+              aria-label="Quick scroll summits"
+            >
+              <div className={styles.quickHead}>
+                <p className={styles.quickTitle}>Quick scroll</p>
+                <span className={styles.quickCount}>
+                  {filteredEvents.length}{" "}
+                  {filteredEvents.length === 1 ? "summit" : "summits"}
+                </span>
+              </div>
+              <ol className={styles.quickList}>
+                {filteredEvents.map((summit) => {
+                  const badge = getSummitBadge(summit);
+                  return (
+                    <li key={summit.id}>
+                      <button
+                        type="button"
+                        className={styles.quickItem}
+                        onClick={() => jumpToSummit(summit.id)}
+                        aria-label={`Scroll to ${summit.title}`}
+                      >
+                        <span className={styles.quickBadge} aria-hidden="true">
+                          <span className={styles.quickBadgeMonth}>
+                            {badge.month}
+                          </span>
+                          <span className={styles.quickBadgeDay}>
+                            {badge.day}
+                          </span>
+                        </span>
+                        <span className={styles.quickCopy}>
+                          <span className={styles.quickName}>
+                            {summit.title}
+                          </span>
+                          <span className={styles.quickMeta}>
+                            {[summit.dateLabel, summit.location]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className={styles.quickHint}>
+                Jump straight to any summit in the list.
+              </p>
+            </aside>
           </div>
         ) : (
           <div className={styles.emptyState}>
@@ -411,55 +557,6 @@ export default function SummitsExplorer({
             </button>
           </div>
         )}
-
-        {totalPages > 1 ? (
-          <nav className={styles.pagination} aria-label="Summit pagination">
-            <button
-              type="button"
-              className={styles.pageButton}
-              onClick={() => setPage(currentPage - 1)}
-              disabled={currentPage === 1}
-            >
-              Previous
-            </button>
-
-            <div className={styles.pageNumbers}>
-              {pageItems.map((item, index) =>
-                item === "ellipsis" ? (
-                  <span
-                    key={`ellipsis-${index}`}
-                    className={styles.pageEllipsis}
-                    aria-hidden="true"
-                  >
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={item}
-                    type="button"
-                    className={`${styles.pageButton} ${
-                      item === currentPage ? styles.pageButtonActive : ""
-                    }`}
-                    onClick={() => setPage(item)}
-                    aria-current={item === currentPage ? "page" : undefined}
-                    aria-label={`Page ${item}`}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-            </div>
-
-            <button
-              type="button"
-              className={styles.pageButton}
-              onClick={() => setPage(currentPage + 1)}
-              disabled={currentPage === totalPages}
-            >
-              Next
-            </button>
-          </nav>
-        ) : null}
       </div>
     </section>
   );

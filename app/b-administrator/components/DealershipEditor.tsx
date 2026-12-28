@@ -10,6 +10,7 @@ import {
 } from "./AdminIcons";
 import styles from "../admin.module.css";
 import dealerStyles from "./DealershipManager.module.css";
+import ImageUploader from "./ImageUploader";
 import { createDealer, updateDealer } from "../lib/dealer-api";
 import {
   DEALER_LIMITS,
@@ -851,8 +852,9 @@ export default function DealershipEditor({
               <div>
                 <h2 className={styles.summitPanelTitle}>Images</h2>
                 <p className={styles.summitPanelHint}>
-                  Optional. Paste an image URL or a site path. Without a cover,
-                  the card uses a branded monogram banner.
+                  Optional. Choose from the file library, upload an image, or
+                  paste a URL or site path. Without a cover, the card uses a
+                  branded monogram banner.
                 </p>
               </div>
             </div>
@@ -862,54 +864,47 @@ export default function DealershipEditor({
                 className={`${dealerStyles.field} ${dealerStyles.fieldWide}`}
               >
                 <div className={dealerStyles.fieldHead}>
-                  <label htmlFor="dealer-logo">Logo URL</label>
+                  <label htmlFor="dealer-logo">Logo</label>
                   <VisibilityToggle
                     field="logoUrl"
                     checked={form.visibility.logoUrl}
                     onChange={(next) => setVisibility("logoUrl", next)}
                   />
                 </div>
-                <input
+                <ImageUploader
+                  name="logoUrl"
                   id="dealer-logo"
-                  className={styles.summitInput}
-                  inputMode="url"
                   value={form.logoUrl}
-                  onChange={(event) => patch({ logoUrl: event.target.value })}
-                  placeholder="https://example.com/logo.png or /images/dealer-logo.png"
+                  onChange={(next) => patch({ logoUrl: next })}
+                  folder="dealers"
+                  aspect="square"
                   maxLength={DEALER_LIMITS.logoUrl}
                   disabled={saving}
+                  hint="Wide or square logos work best on a light background. Choose from the library, upload an image, or paste a URL."
                 />
-                <span className={styles.summitFieldHint}>
-                  Wide or square logos work best on a light background.
-                </span>
               </div>
 
               <div
                 className={`${dealerStyles.field} ${dealerStyles.fieldWide}`}
               >
                 <div className={dealerStyles.fieldHead}>
-                  <label htmlFor="dealer-cover">Cover image URL</label>
+                  <label htmlFor="dealer-cover">Cover image</label>
                   <VisibilityToggle
                     field="coverImageUrl"
                     checked={form.visibility.coverImageUrl}
                     onChange={(next) => setVisibility("coverImageUrl", next)}
                   />
                 </div>
-                <input
+                <ImageUploader
+                  name="coverImageUrl"
                   id="dealer-cover"
-                  className={styles.summitInput}
-                  inputMode="url"
                   value={form.coverImageUrl}
-                  onChange={(event) =>
-                    patch({ coverImageUrl: event.target.value })
-                  }
-                  placeholder="https://example.com/dealer-cover.jpg"
+                  onChange={(next) => patch({ coverImageUrl: next })}
+                  folder="dealers"
                   maxLength={DEALER_LIMITS.coverImageUrl}
                   disabled={saving}
+                  hint="Wide banner image. Shown above the dealer identity. Choose from the library, upload an image, or paste a URL."
                 />
-                <span className={styles.summitFieldHint}>
-                  Wide banner image. Shown above the dealer identity.
-                </span>
               </div>
             </div>
           </section>

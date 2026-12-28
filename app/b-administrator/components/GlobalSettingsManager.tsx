@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "../admin.module.css";
-import { CalendarIcon, SaveIcon, SettingsIcon } from "./AdminIcons";
+import { CalendarIcon, ImageIcon, SaveIcon, SettingsIcon } from "./AdminIcons";
+import { useFilePicker } from "./FilePickerProvider";
 import {
   fetchSiteSettings,
   updateSiteSettings,
@@ -35,6 +36,7 @@ function formatUpdated(value: string | null): string {
 }
 
 export default function GlobalSettingsManager() {
+  const filePicker = useFilePicker();
   const [snapshot, setSnapshot] = useState<SiteSettingsSnapshot | null>(null);
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [ready, setReady] = useState(false);
@@ -219,6 +221,31 @@ export default function GlobalSettingsManager() {
                     spellCheck={false}
                     disabled={saving}
                   />
+                  <div className={styles.settingsLibraryRow}>
+                    <button
+                      type="button"
+                      className={styles.buttonSecondary}
+                      onClick={() =>
+                        filePicker?.openPicker({
+                          imagesOnly: true,
+                          uploadFolder: "summits",
+                          title: "Choose global thumbnail",
+                          onPick: (file) => {
+                            setThumbnailUrl(file.url);
+                            if (actionError) setActionError("");
+                          },
+                        })
+                      }
+                      disabled={saving || !filePicker}
+                    >
+                      <ImageIcon />
+                      Choose from library
+                    </button>
+                    <span>
+                      Pick an uploaded image or press Ctrl+O to open the
+                      library. URLs and base64 sources stay supported.
+                    </span>
+                  </div>
                   {!validation.ok && thumbnailUrl.trim() ? (
                     <span className={styles.summitFieldError} role="alert">
                       {validation.error}

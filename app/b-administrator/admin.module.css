@@ -1952,6 +1952,28 @@
   cursor: default;
 }
 
+.summitIndexControl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.summitIndexToggleActive {
+  border-color: rgba(236, 116, 10, 0.35);
+  background: var(--a-accent-soft);
+  color: var(--a-accent-deep);
+}
+
+.summitIndexNote {
+  flex: 1 1 240px;
+  margin: 0;
+  color: var(--a-muted);
+  font-family: var(--a-ui);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
 .summitDeleteAction:hover:not(:disabled) {
   border-color: #a13c2a;
   color: #a13c2a;
@@ -2524,6 +2546,28 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
   word-break: break-all;
+}
+
+.settingsLibraryRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 0;
+}
+
+.settingsLibraryRow span {
+  max-width: 360px;
+  color: var(--a-faint);
+  font-family: var(--a-ui);
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.settingsLibraryRow button {
+  min-height: 34px;
+  padding: 7px 11px;
+  font-size: 10.5px;
 }
 
 .settingsPreview {

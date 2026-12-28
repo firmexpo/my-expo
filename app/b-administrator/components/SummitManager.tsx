@@ -9,12 +9,15 @@ import {
   ArrowUpRightIcon,
   BuilderIcon,
   CalendarIcon,
+  EyeIcon,
+  EyeOffIcon,
   PlusIcon,
   TrashIcon,
 } from "./AdminIcons";
-import { deleteSummit, fetchSummits } from "../lib/summit-api";
+import { deleteSummit, fetchSummits, updateSummit } from "../lib/summit-api";
 import {
   SUMMIT_STATUS_LABELS,
+  isSummitEventPast,
   summitPath,
   type SummitRecord,
   type SummitStatus,
@@ -54,6 +57,7 @@ export default function SummitManager() {
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [indexingId, setIndexingId] = useState<string | null>(null);
   const [editor, setEditor] = useState<SummitRecord | "new" | null>(null);
 
   const loadSummits = useCallback(async () => {
@@ -104,6 +108,41 @@ export default function SummitManager() {
       setActionError(messageFromError(caught));
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function handleToggleIndexVisibility(record: SummitRecord) {
+    if (isSummitEventPast(record.metadata)) return;
+
+    setIndexingId(record.id);
+    setActionError("");
+    setNotice("");
+
+    const hideFromIndex = record.metadata.hideFromIndex !== true;
+
+    try {
+      const saved = await updateSummit(record.id, {
+        name: record.name,
+        slug: record.slug,
+        status: record.status,
+        pageId: record.pageId,
+        metadata: {
+          ...record.metadata,
+          hideFromIndex: hideFromIndex ? true : undefined,
+        },
+      });
+      setSummits((current) =>
+        current.map((item) => (item.id === saved.id ? saved : item))
+      );
+      setNotice(
+        hideFromIndex
+          ? `${saved.name} is hidden from the summit index. Its public URL still works.`
+          : `${saved.name} is visible in the summit index again.`
+      );
+    } catch (caught) {
+      setActionError(messageFromError(caught));
+    } finally {
+      setIndexingId(null);
     }
   }
 
@@ -217,6 +256,7 @@ export default function SummitManager() {
                   <th scope="col">URL</th>
                   <th scope="col">Builder page</th>
                   <th scope="col">Status</th>
+                  <th scope="col">Summits index</th>
                   <th scope="col">Updated</th>
                   <th scope="col">Actions</th>
                 </tr>
@@ -255,6 +295,65 @@ export default function SummitManager() {
                         >
                           {SUMMIT_STATUS_LABELS[record.status]}
                         </span>
+                      </td>
+                      <td>
+                        {record.status === "public" ? (
+                          (() => {
+                            const past = isSummitEventPast(record.metadata);
+                            const hidden =
+                              record.metadata.hideFromIndex === true;
+                            const indexBusy = indexingId === record.id;
+                            const visibleInIndex = !past && !hidden;
+                            const indexActionLabel = past
+                              ? "Past events stay hidden from the summit index. The public URL remains live."
+                              : hidden
+                                ? "Show in /summits index. The public URL stays live."
+                                : "Hide from /summits index. The public URL stays live.";
+                            return (
+                              <button
+                                type="button"
+                                className={`${styles.pbAction} ${
+                                  visibleInIndex
+                                    ? ""
+                                    : styles.summitIndexToggleActive
+                                }`}
+                                onClick={() =>
+                                  void handleToggleIndexVisibility(record)
+                                }
+                                disabled={busy || indexBusy || past}
+                                aria-pressed={!visibleInIndex}
+                                aria-label={
+                                  past
+                                    ? "Past summits are hidden from the summit index automatically"
+                                    : hidden
+                                      ? `Show ${record.name} in the summit index`
+                                      : `Hide ${record.name} from the summit index`
+                                }
+                                title={indexActionLabel}
+                              >
+                                {visibleInIndex ? (
+                                  <EyeOffIcon />
+                                ) : (
+                                  <EyeIcon />
+                                )}
+                                {past
+                                  ? "Past · hidden"
+                                  : indexBusy
+                                    ? "Updating…"
+                                    : hidden
+                                      ? "Show in index"
+                                      : "Hide from index"}
+                              </button>
+                            );
+                          })()
+                        ) : (
+                          <span
+                            className={`${styles.pbAction} ${styles.summitOffline}`}
+                            title="Only public summits can appear in /summits"
+                          >
+                            Not public
+                          </span>
+                        )}
                       </td>
                       <td>
                         <span className={styles.pbUpdated}>

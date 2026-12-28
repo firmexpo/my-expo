@@ -8,6 +8,7 @@ import {
   BuilderIcon,
   CalendarIcon,
   DealerIcon,
+  FolderIcon,
   GridIcon,
   SettingsIcon,
   TableIcon,
@@ -36,6 +37,12 @@ const workspaceLinks = [
     href: "/b-administrator/template-builder",
     label: "Page builder",
     icon: BuilderIcon,
+    exact: false,
+  },
+  {
+    href: "/b-administrator/files",
+    label: "File library",
+    icon: FolderIcon,
     exact: false,
   },
   {
