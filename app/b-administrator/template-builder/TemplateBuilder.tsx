@@ -39,6 +39,7 @@ import {
   fetchPageBuilderPage,
   fetchPageBuilderPages,
   updatePageBuilderPage,
+  updatePageBuilderPageStatus,
   type PageBuilderPagination,
 } from "../lib/page-builder-api";
 import {
@@ -53,10 +54,23 @@ import {
   htmlFileName,
   htmlLineCount,
   type PageBuilderRecord,
+  type PageStatus,
   type TemplateDocument,
 } from "../lib/templates";
 
 const LIBRARY_PAGE_SIZE = 6;
+
+const PAGE_STATUS_LABELS: Record<PageStatus, string> = {
+  draft: "Draft",
+  disabled: "Disabled",
+  enabled: "Enabled",
+};
+
+function statusPillClass(status: PageStatus | null): string {
+  if (status === "enabled") return styles.pageStatusEnabled;
+  if (status === "disabled") return styles.pageStatusDisabled;
+  return styles.pageStatusDraft;
+}
 
 const HTML_PLACEHOLDER = `<!doctype html>
 <html lang="en">
@@ -153,6 +167,7 @@ export default function TemplateBuilder() {
     null
   );
   const [saving, setSaving] = useState(false);
+  const [statusSaving, setStatusSaving] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [device, setDevice] = useState<Device>("desktop");
@@ -381,7 +396,7 @@ export default function TemplateBuilder() {
   }
 
   async function handleSave() {
-    if (saving) return;
+    if (saving || statusSaving) return;
 
     const html = previewRef.current?.flushEdits() ?? template.html;
     const next = touch({
@@ -423,6 +438,78 @@ export default function TemplateBuilder() {
       setToast(messageFromError(error));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleStatusChange(nextStatus: PageStatus) {
+    const currentRecord = activeRecord;
+    if (
+      !currentRecord ||
+      currentRecord.status === nextStatus ||
+      statusSaving ||
+      saving
+    ) {
+      return;
+    }
+
+    setStatusSaving(true);
+
+    try {
+      const updated = await updatePageBuilderPageStatus(
+        currentRecord.id,
+        nextStatus
+      );
+
+      setActiveRecord((current) =>
+        current && current.id === updated.id
+          ? {
+              ...current,
+              status: updated.status,
+              updatedAt: updated.updatedAt,
+              linkedSummitCount:
+                updated.linkedSummitCount ?? current.linkedSummitCount,
+              linkedLaunchCount:
+                updated.linkedLaunchCount ?? current.linkedLaunchCount,
+              linkedBusinessEventCount:
+                updated.linkedBusinessEventCount ??
+                current.linkedBusinessEventCount,
+            }
+          : current
+      );
+      setTemplate((current) =>
+        dirty || current.id !== updated.id
+          ? current
+          : { ...current, updatedAt: updated.updatedAt }
+      );
+      setSaved((current) =>
+        current.map((item) =>
+          item.id === updated.id
+            ? {
+                ...item,
+                status: updated.status,
+                updatedAt: updated.updatedAt,
+                linkedSummitCount:
+                  updated.linkedSummitCount ?? item.linkedSummitCount,
+                linkedLaunchCount:
+                  updated.linkedLaunchCount ?? item.linkedLaunchCount,
+                linkedBusinessEventCount:
+                  updated.linkedBusinessEventCount ??
+                  item.linkedBusinessEventCount,
+              }
+            : item
+        )
+      );
+      setToast(
+        updated.status === "enabled"
+          ? "Page enabled."
+          : updated.status === "disabled"
+            ? "Page disabled."
+            : "Page set to draft."
+      );
+    } catch (error) {
+      setToast(messageFromError(error));
+    } finally {
+      setStatusSaving(false);
     }
   }
 
@@ -816,6 +903,25 @@ export default function TemplateBuilder() {
         : isSaved
           ? "Saved in database"
           : "Starter template";
+  const linkedSummits = activeRecord?.linkedSummitCount ?? 0;
+  const linkedLaunches = activeRecord?.linkedLaunchCount ?? 0;
+  const linkedBusinessEvents =
+    activeRecord?.linkedBusinessEventCount ?? 0;
+  const activePageMustStayEnabled =
+    linkedSummits > 0 || linkedLaunches > 0 || linkedBusinessEvents > 0;
+  const activeLinkedSummary = [
+    linkedSummits > 0
+      ? `${linkedSummits} summit${linkedSummits === 1 ? "" : "s"}`
+      : "",
+    linkedLaunches > 0
+      ? `${linkedLaunches} launch${linkedLaunches === 1 ? "" : "es"}`
+      : "",
+    linkedBusinessEvents > 0
+      ? `${linkedBusinessEvents} business event${linkedBusinessEvents === 1 ? "" : "s"}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const deviceControls = (
     <div className={styles.deviceGroup} aria-label="Preview width">
@@ -879,7 +985,7 @@ export default function TemplateBuilder() {
             type="button"
             className={styles.builderPrimary}
             onClick={() => void handleSave()}
-            disabled={saving}
+            disabled={saving || statusSaving}
           >
             <SaveIcon />
             {saving ? "Saving…" : "Save page"}
@@ -924,6 +1030,72 @@ export default function TemplateBuilder() {
                   ))}
                 </select>
               </label>
+            </div>
+            <div className={styles.pageStatusPanel} aria-label="Page status">
+              <div className={styles.pageStatusHead}>
+                <span className={styles.fieldLabel}>Page status</span>
+                <span
+                  className={`${styles.pageStatusPill} ${statusPillClass(activeRecord?.status ?? null)}`}
+                >
+                  {statusSaving
+                    ? "Updating…"
+                    : activeRecord
+                      ? PAGE_STATUS_LABELS[activeRecord.status]
+                      : "Not saved"}
+                </span>
+              </div>
+              {activeRecord ? (
+                <>
+                  <div className={styles.pageStatusActions}>
+                    <button
+                      type="button"
+                      className={`${styles.pageStatusAction} ${activeRecord.status === "disabled" ? styles.pageStatusActionCurrent : ""}`}
+                      onClick={() => void handleStatusChange("disabled")}
+                      disabled={
+                        statusSaving ||
+                        saving ||
+                        activeRecord.status === "disabled" ||
+                        activePageMustStayEnabled
+                      }
+                      aria-label="Disable current page"
+                      title={
+                        activePageMustStayEnabled
+                          ? "Linked pages must stay enabled. Reassign or delete the linked item first."
+                          : "Disable page"
+                      }
+                    >
+                      Disable
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.pageStatusAction} ${activeRecord.status === "enabled" ? styles.pageStatusActionCurrent : ""}`}
+                      onClick={() => void handleStatusChange("enabled")}
+                      disabled={
+                        statusSaving ||
+                        saving ||
+                        activeRecord.status === "enabled"
+                      }
+                      aria-label="Enable current page"
+                      title="Enable page"
+                    >
+                      Enable
+                    </button>
+                  </div>
+                  <p className={styles.pageStatusHint}>
+                    {activePageMustStayEnabled
+                      ? `Linked to ${activeLinkedSummary}. Reassign or delete it before disabling.`
+                      : activeRecord.status === "enabled"
+                        ? "Available for new summits, launches, and business events."
+                        : activeRecord.status === "disabled"
+                          ? "Hidden from new summits, launches, and business events."
+                          : "Draft pages are hidden from new summits, launches, and business events until enabled."}
+                  </p>
+                </>
+              ) : (
+                <p className={styles.pageStatusHint}>
+                  Save this page to enable or disable it.
+                </p>
+              )}
             </div>
             <button
               type="button"
@@ -977,7 +1149,7 @@ export default function TemplateBuilder() {
                     >
                       <strong>{item.name}</strong>
                       <small>
-                        {item.category} ·{" "}
+                        {item.category} · {PAGE_STATUS_LABELS[item.status]} ·{" "}
                         {lines > 0 ? `${lines} lines` : "Empty HTML"}
                       </small>
                     </button>

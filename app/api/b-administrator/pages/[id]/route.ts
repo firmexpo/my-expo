@@ -47,14 +47,24 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   if (!validPageId(id)) return invalidIdResponse();
 
   try {
-    const row = await prisma.pageBuilderPage.findUnique({ where: { id } });
+    const row = await prisma.pageBuilderPage.findUnique({
+      where: { id },
+      include: {
+        _count: { select: { summits: true, launches: true, businessEvents: true } },
+      },
+    });
     if (!row || row.mode !== PrismaPageBuilderMode.HTML) {
       return invalidIdResponse();
     }
 
     return NextResponse.json({
       ok: true,
-      data: serializePageBuilderRow(row),
+      data: serializePageBuilderRow(
+        row,
+        row._count.summits,
+        row._count.launches,
+        row._count.businessEvents,
+      ),
     });
   } catch (error) {
     console.error("Failed to load page builder page:", error);
@@ -117,11 +127,19 @@ async function updatePage(request: NextRequest, context: RouteContext) {
         updatedById: session.user.id,
         updatedAt: now,
       },
+      include: {
+        _count: { select: { summits: true, launches: true, businessEvents: true } },
+      },
     });
 
     return NextResponse.json({
       ok: true,
-      data: serializePageBuilderRow(row),
+      data: serializePageBuilderRow(
+        row,
+        row._count.summits,
+        row._count.launches,
+        row._count.businessEvents,
+      ),
     });
   } catch (error) {
     console.error("Failed to update page builder page:", error);
