@@ -1,4 +1,4 @@
-import Script from "next/script";
+import CookieConsent from "@/components/CookieConsent";
 import {
   GOOGLE_TAG_MANAGER_ID,
   GOOGLE_TAG_MANAGER_SCRIPT_URL,
@@ -12,21 +12,12 @@ export default function PublicLayout({
 
   return (
     <>
-      {googleTagManagerEnabled ? (
-        <>
-          <script async src={GOOGLE_TAG_MANAGER_SCRIPT_URL} />
-          <Script id="google-analytics" strategy="afterInteractive">
-            {`
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-
-              gtag('config', '${GOOGLE_TAG_MANAGER_ID}');
-            `}
-          </Script>
-        </>
-      ) : null}
       {children}
+      <CookieConsent
+        analyticsEnabled={googleTagManagerEnabled}
+        measurementId={GOOGLE_TAG_MANAGER_ID}
+        analyticsScriptUrl={GOOGLE_TAG_MANAGER_SCRIPT_URL}
+      />
     </>
   );
 }

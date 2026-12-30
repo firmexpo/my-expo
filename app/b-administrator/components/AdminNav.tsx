@@ -7,19 +7,28 @@ import {
   ArrowUpRightIcon,
   BuilderIcon,
   CalendarIcon,
+  CarrierIcon,
   DealerIcon,
   FolderIcon,
   GridIcon,
+  QuoteIcon,
   SettingsIcon,
   SparkIcon,
 } from "./AdminIcons";
 
+type NavIcon = typeof GridIcon;
+
 const workspaceLinks: Array<{
   href: string;
   label: string;
-  icon: typeof GridIcon;
+  icon: NavIcon;
   exact: boolean;
   matchPrefixes?: string[];
+  children?: Array<{
+    href: string;
+    label: string;
+    icon: NavIcon;
+  }>;
 }> = [
   {
     href: "/b-administrator",
@@ -44,6 +53,19 @@ const workspaceLinks: Array<{
     label: "Business Events",
     icon: CalendarIcon,
     exact: false,
+  },
+  {
+    href: "/b-administrator/carriers",
+    label: "Shipping & Carriers",
+    icon: CarrierIcon,
+    exact: false,
+    children: [
+      {
+        href: "/b-administrator/shipping-quotes",
+        label: "Shipping Quotes",
+        icon: QuoteIcon,
+      },
+    ],
   },
   {
     href: "/b-administrator/dealerships",
@@ -89,6 +111,16 @@ const siteLinks = [
     icon: CalendarIcon,
   },
   {
+    href: "/carriers",
+    label: "Carrier directory",
+    icon: CarrierIcon,
+  },
+  {
+    href: "/shipping-quotes",
+    label: "Shipping quotes",
+    icon: QuoteIcon,
+  },
+  {
     href: "/dealerships",
     label: "Dealership directory",
     icon: DealerIcon,
@@ -117,17 +149,59 @@ export default function AdminNav({
             (item.matchPrefixes?.some((prefix) => pathname.startsWith(prefix)) ??
               false);
         const Icon = item.icon;
-
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`${styles.navLink} ${active ? styles.navLinkActive : ""}`}
-            aria-current={active ? "page" : undefined}
-          >
+        const linkContent = (
+          <>
             <Icon />
             <span>{item.label}</span>
-          </Link>
+          </>
+        );
+        const linkClass = `${styles.navLink} ${active ? styles.navLinkActive : ""}`;
+
+        if (!item.children?.length) {
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={linkClass}
+              aria-current={active ? "page" : undefined}
+            >
+              {linkContent}
+            </Link>
+          );
+        }
+
+        return (
+          <div key={item.href} className={styles.navGroup}>
+            <Link
+              href={item.href}
+              className={linkClass}
+              aria-current={active ? "page" : undefined}
+            >
+              {linkContent}
+            </Link>
+            <div className={styles.navSubNav}>
+              {item.children.map((child) => {
+                const ChildIcon = child.icon;
+                const childActive =
+                  pathname === child.href ||
+                  pathname.startsWith(`${child.href}/`);
+
+                return (
+                  <Link
+                    key={child.href}
+                    href={child.href}
+                    className={`${styles.navLink} ${styles.navSubLink} ${
+                      childActive ? styles.navLinkActive : ""
+                    }`}
+                    aria-current={childActive ? "page" : undefined}
+                  >
+                    <ChildIcon />
+                    <span>{child.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         );
       })}
 

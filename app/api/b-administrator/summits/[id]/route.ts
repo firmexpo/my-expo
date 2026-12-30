@@ -128,7 +128,7 @@ async function updateSummit(request: NextRequest, context: RouteContext) {
   try {
     const existing = await prisma.summit.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, reviewToken: true },
     });
     if (!existing) return notFoundResponse();
 
@@ -148,6 +148,10 @@ async function updateSummit(request: NextRequest, context: RouteContext) {
         name,
         slug,
         status: summitStatusToDb(status),
+        reviewToken:
+          status === "review" || status === "public"
+            ? existing.reviewToken
+            : null,
         metadata: metadataForDb(normalizeSummitMetadata(metadata)),
         pageId,
         updatedById: session.user.id,

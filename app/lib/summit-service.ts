@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import {
   PageBuilderMode as PrismaPageBuilderMode,
   SummitStatus as PrismaSummitStatus,
@@ -44,6 +45,20 @@ export function serializeSummitRow(row: SummitWithPage): SummitRecord {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+const SUMMIT_REVIEW_TOKEN_PATTERN = /^[A-Za-z0-9_-]{24,128}$/;
+
+export function createSummitReviewToken(): string {
+  return randomBytes(24).toString("base64url");
+}
+
+export function isValidSummitReviewToken(value: string): boolean {
+  return SUMMIT_REVIEW_TOKEN_PATTERN.test(value);
+}
+
+export function summitReviewPath(token: string): string {
+  return `/summits/review/${token}`;
 }
 
 export type SummitSitemapEntry = {
@@ -97,6 +112,37 @@ export async function getPublicSummitPage(slug: string): Promise<
     row.status !== PrismaSummitStatus.PUBLIC ||
     row.page.mode !== PrismaPageBuilderMode.HTML
   ) {
+    return null;
+  }
+
+  return {
+    ...serializeSummitRow(row),
+    pageHtml: decodeBase64Utf8(row.page.pageCodeBase64),
+  };
+}
+
+export async function getSummitReviewPageByToken(token: string): Promise<
+  | (SummitRecord & {
+      pageHtml: string;
+    })
+  | null
+> {
+  if (!isValidSummitReviewToken(token)) return null;
+
+  const row = await prisma.summit.findUnique({
+    where: { reviewToken: token },
+    include: {
+      page: {
+        select: {
+          name: true,
+          mode: true,
+          pageCodeBase64: true,
+        },
+      },
+    },
+  });
+
+  if (!row || row.page.mode !== PrismaPageBuilderMode.HTML) {
     return null;
   }
 

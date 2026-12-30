@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  CarrierStatus,
   DealerStatus,
   PageBuilderMode,
   PageBuilderStatus,
+  ShippingQuoteOfferStatus,
+  ShippingQuoteStatus,
 } from "@prisma/client";
 import TemplateWorkspace from "./components/TemplateWorkspace";
 import CodeBoosterCredit from "@/components/CodeBoosterCredit";
@@ -36,10 +39,12 @@ import {
   ArrowUpRightIcon,
   BuilderIcon,
   CalendarIcon,
+  CarrierIcon,
   DealerIcon,
   PageIcon,
   PinIcon,
   PlusIcon,
+  QuoteIcon,
   SparkIcon,
 } from "./components/AdminIcons";
 
@@ -85,6 +90,18 @@ const quickActions = [
     label: "Manage business events",
     note: "Link categorized pages, edit metadata, and publish event URLs.",
     icon: CalendarIcon,
+  },
+  {
+    href: "/b-administrator/carriers",
+    label: "Manage shipping carriers",
+    note: "Add carriers, freight services, coverage regions or countries, and public visibility.",
+    icon: CarrierIcon,
+  },
+  {
+    href: "/b-administrator/shipping-quotes",
+    label: "Manage shipping quotes",
+    note: "Review quote requests, approve carrier offers, and track accepted rates.",
+    icon: QuoteIcon,
   },
   {
     href: "/b-administrator/dealerships",
@@ -170,6 +187,11 @@ export default async function AdministratorOverviewPage() {
     businessEventRows,
     dealerTotal,
     dealerPublic,
+    carrierTotal,
+    carrierPublic,
+    shippingQuoteTotal,
+    shippingQuoteOpen,
+    shippingQuotePendingOffers,
     pageRows,
   ] = await Promise.all([
       prisma.summit.findMany({
@@ -186,6 +208,15 @@ export default async function AdministratorOverviewPage() {
       }),
       prisma.dealer.count(),
       prisma.dealer.count({ where: { status: DealerStatus.PUBLIC } }),
+      prisma.shippingCarrier.count(),
+      prisma.shippingCarrier.count({ where: { status: CarrierStatus.PUBLIC } }),
+      prisma.shippingQuoteRequest.count(),
+      prisma.shippingQuoteRequest.count({
+        where: { status: ShippingQuoteStatus.OPEN },
+      }),
+      prisma.shippingQuoteOffer.count({
+        where: { status: ShippingQuoteOfferStatus.PENDING },
+      }),
       prisma.pageBuilderPage.findMany({
         where: { mode: PageBuilderMode.HTML },
         select: {
@@ -268,6 +299,22 @@ export default async function AdministratorOverviewPage() {
         : "Directory is ready for entries",
     },
     {
+      value: formatStat(carrierTotal),
+      label: "Shipping carriers",
+      note: carrierTotal
+        ? `${carrierPublic} public · ${carrierTotal - carrierPublic} draft`
+        : "Directory is ready for entries",
+    },
+    {
+      value: formatStat(shippingQuoteTotal),
+      label: "Shipping quotes",
+      note: shippingQuoteTotal
+        ? `${shippingQuoteOpen} open · ${shippingQuotePendingOffers} ${
+            shippingQuotePendingOffers === 1 ? "offer" : "offers"
+          } awaiting review`
+        : "Marketplace ready for requests",
+    },
+    {
       value: formatStat(pageRows.length),
       label: "Builder pages",
       note: `${enabledPages.length} enabled · ${activeCategories} ${
@@ -321,8 +368,9 @@ export default async function AdministratorOverviewPage() {
           <p className={styles.eyebrow}>Workspace overview</p>
           <h1 className={styles.pageTitle}>Everything behind the showcase.</h1>
           <p className={styles.pageLead}>
-            Keep summits, product launches, business events, dealerships, and
-            the categorized HTML pages behind them current from one workspace.
+            Keep summits, product launches, business events, shipping
+            carriers, shipping quotes, dealerships, and the categorized HTML
+            pages behind them current from one workspace.
           </p>
         </div>
         <div className={styles.headerActions}>
@@ -809,7 +857,7 @@ export default async function AdministratorOverviewPage() {
         <span>
           <strong>B-Administrator</strong> · FirmExpo internal workspace
         </span>
-        <span>Live database · Summits, launches, business events, dealerships &amp; builder pages</span>
+        <span>Live database · Summits, launches, business events, carriers, dealerships &amp; builder pages</span>
         <CodeBoosterCredit tone="light" compact />
       </footer>
     </div>

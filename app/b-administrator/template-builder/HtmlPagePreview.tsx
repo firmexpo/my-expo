@@ -347,8 +347,10 @@ const HtmlPagePreview = forwardRef<
     }
 
     if (!fullDocumentRef.current) {
+      const head = clone.querySelector("head");
       const body = clone.querySelector("body");
-      if (body) return body.innerHTML;
+      if (body) return `${head?.innerHTML ?? ""}${body.innerHTML}`;
+      return head?.innerHTML ?? "";
     }
 
     const doctype = doc.doctype

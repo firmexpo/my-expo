@@ -607,6 +607,36 @@ body > footer {
     font-size: 13.5px;
   }
 }
+#firmexpo-review-banner {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 18px;
+  border: 0;
+  border-bottom: 3px solid #ec740a;
+  background: #17222e;
+  color: #fffdf9;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: center;
+  box-sizing: border-box;
+}
+#firmexpo-review-banner strong {
+  color: #f79445;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
 `;
 
 const socials = [
@@ -616,7 +646,7 @@ const socials = [
   { name: "X", href: site.twitter, mobileSrc: "/svg/icon-x.svg" },
 ];
 
-export type SiteChromeSection = "summits" | "launches" | "events";
+export type SiteChromeSection = "summits" | "launches" | "events" | "carriers";
 
 function headerLink(
   href: string,
@@ -641,6 +671,8 @@ function buildSummitHeaderHtml(
     ${headerLink("/summits", "Summits", "summits", active)}
     ${headerLink("/launches", "Launches", "launches", active)}
     ${headerLink("/events", "Events", "events", active)}
+    ${headerLink("/carriers", "Carriers", "carriers", active)}
+    <a href="/shipping-quotes">Quotes</a>
     <a href="/dealerships">Dealerships</a>
     <a href="/about">About</a>
     <!--a href="mailto:${site.email}">Contact</a -->
@@ -688,6 +720,8 @@ function buildDesktopFooterHtml(): string {
             <a href="/summits">Summits</a>
             <a href="/launches">Launches</a>
             <a href="/events">Events</a>
+            <a href="/carriers">Carriers</a>
+            <a href="/shipping-quotes">Quotes</a>
             <a href="/dealerships">Dealerships</a>
             <a href="/about">About</a>
             <a href="/demo">Demo</a>
@@ -729,6 +763,8 @@ function buildMobileFooterHtml(): string {
           <a href="/summits">Summits</a>
           <a href="/launches">Launches</a>
           <a href="/events">Events</a>
+          <a href="/carriers">Carriers</a>
+          <a href="/shipping-quotes">Quotes</a>
           <a href="/dealerships">Dealerships</a>
           <a href="/about">About</a>
           <a href="/demo">Demo</a>

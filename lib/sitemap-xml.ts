@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
 import { getPublicBusinessEventSitemapEntries } from "@/app/lib/business-event-service";
+import { getPublicCarrierSitemapEntries } from "@/app/lib/carrier-service";
 import { getPublicDealerSitemapEntries } from "@/app/lib/dealer-service";
 import { getPublicLaunchSitemapEntries } from "@/app/lib/launch-service";
 import { getPublicSummitSitemapEntries } from "@/app/lib/summit-service";
 import { businessEventPath } from "@/lib/business-events";
+import { carrierProfilePath } from "@/lib/carriers";
 import { dealerProfilePath } from "@/lib/dealers";
 import { launchPath } from "@/lib/launches";
 import { site } from "@/lib/site";
@@ -77,6 +79,20 @@ export async function buildDealerSitemapXml(): Promise<string> {
       priority: 0.7,
     })
   );
+
+  return renderUrlSet(entries);
+}
+
+export async function buildCarrierSitemapXml(): Promise<string> {
+  const base = site.url.replace(/\/$/, "");
+  const entries = (
+    await getPublicCarrierSitemapEntries().catch(() => [])
+  ).map((carrier) => ({
+    url: `${base}${carrierProfilePath(carrier)}`,
+    lastModified: carrier.updatedAt,
+    changeFrequency: "weekly" as const,
+    priority: 0.7,
+  }));
 
   return renderUrlSet(entries);
 }

@@ -276,6 +276,25 @@ export function DealerIcon(props: IconProps) {
   );
 }
 
+export function CarrierIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z" />
+      <circle cx="7" cy="18" r="2" />
+      <circle cx="17.5" cy="18" r="2" />
+    </svg>
+  );
+}
+
+export function QuoteIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M6 3h12l2 2v16l-3-1.5-2 1.5-2-1.5-2 1.5-2-1.5L5 21V5z" />
+      <path d="M9 8h6M9 12h6M9 16h3" />
+    </svg>
+  );
+}
+
 export function SaveIcon(props: IconProps) {
   return (
     <svg {...base} {...props}>

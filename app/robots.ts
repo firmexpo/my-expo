@@ -21,18 +21,25 @@ const aiAgents = [
   "YouBot",
 ];
 
+const disallowedPaths = [
+  "/b-administrator",
+  "/shipping-quotes/request",
+  "/shipping-quotes/carriers",
+];
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: "/b-administrator" },
+      { userAgent: "*", allow: "/", disallow: disallowedPaths },
       ...aiAgents.map((userAgent) => ({
         userAgent,
         allow: "/",
-        disallow: "/b-administrator",
+        disallow: disallowedPaths,
       })),
     ],
     sitemap: [
       `${site.url}/sitemap.xml`,
+      `${site.url}/carriers/sitemap.xml`,
       `${site.url}/dealers/sitemap.xml`,
       `${site.url}/summits/sitemap.xml`,
       `${site.url}/launches/sitemap.xml`,

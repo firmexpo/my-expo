@@ -9,12 +9,19 @@ import {
   ArrowUpRightIcon,
   BuilderIcon,
   CalendarIcon,
+  CheckIcon,
+  CopyIcon,
   EyeIcon,
   EyeOffIcon,
   PlusIcon,
   TrashIcon,
 } from "./AdminIcons";
-import { deleteSummit, fetchSummits, updateSummit } from "../lib/summit-api";
+import {
+  createSummitReviewLink,
+  deleteSummit,
+  fetchSummits,
+  updateSummit,
+} from "../lib/summit-api";
 import {
   SUMMIT_STATUS_LABELS,
   isSummitEventPast,
@@ -49,6 +56,32 @@ function summitStatusClass(status: SummitStatus): string {
   return styles.summitStatusDraft;
 }
 
+async function copyTextToClipboard(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    // Fall through to the legacy copy path.
+  }
+
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = value;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copied = document.execCommand("copy");
+    textarea.remove();
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
 export default function SummitManager() {
   const [summits, setSummits] = useState<SummitRecord[]>([]);
   const [ready, setReady] = useState(false);
@@ -58,6 +91,15 @@ export default function SummitManager() {
   const [actionError, setActionError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [indexingId, setIndexingId] = useState<string | null>(null);
+  const [sharingId, setSharingId] = useState<string | null>(null);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [reviewLink, setReviewLink] = useState<{
+    recordId: string;
+    name: string;
+    path: string;
+    url: string;
+  } | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [editor, setEditor] = useState<SummitRecord | "new" | null>(null);
 
   const loadSummits = useCallback(async () => {
@@ -103,6 +145,9 @@ export default function SummitManager() {
       setSummits((current) =>
         current.filter((item) => item.id !== record.id)
       );
+      setReviewLink((current) =>
+        current?.recordId === record.id ? null : current
+      );
       setNotice(`${record.name} was deleted.`);
     } catch (caught) {
       setActionError(messageFromError(caught));
@@ -146,11 +191,94 @@ export default function SummitManager() {
     }
   }
 
+  async function handleShareReviewLink(record: SummitRecord) {
+    if (sharingId || publishingId) return;
+
+    setSharingId(record.id);
+    setActionError("");
+    setNotice("");
+
+    try {
+      const data = await createSummitReviewLink(record.id);
+      const url = new URL(data.path, window.location.origin).toString();
+      setReviewLink({
+        recordId: record.id,
+        name: record.name,
+        path: data.path,
+        url,
+      });
+      setLinkCopied(false);
+      const copied = await copyTextToClipboard(url);
+      setLinkCopied(copied);
+      setNotice(
+        copied
+          ? `Review link copied for ${record.name}. It works without a login while the summit is in review.`
+          : `Review link ready for ${record.name}. Copy it from the panel above.`
+      );
+    } catch (caught) {
+      setActionError(messageFromError(caught));
+    } finally {
+      setSharingId(null);
+    }
+  }
+
+  async function handleCopyReviewLink() {
+    if (!reviewLink) return;
+    const copied = await copyTextToClipboard(reviewLink.url);
+    setLinkCopied(copied);
+    setNotice(
+      copied
+        ? `Review link copied for ${reviewLink.name}.`
+        : "Copy failed. Select the link and copy it manually."
+    );
+  }
+
+  async function handlePublish(record: SummitRecord) {
+    if (publishingId || sharingId) return;
+    if (
+      !window.confirm(
+        `Make “${record.name}” public? It will be live at ${summitPath(record.slug)} and listed in /summits unless hidden or past.`
+      )
+    ) {
+      return;
+    }
+
+    setPublishingId(record.id);
+    setActionError("");
+    setNotice("");
+
+    try {
+      const saved = await updateSummit(record.id, {
+        name: record.name,
+        slug: record.slug,
+        status: "public",
+        pageId: record.pageId,
+        metadata: record.metadata,
+      });
+      setSummits((current) =>
+        current.map((item) => (item.id === saved.id ? saved : item))
+      );
+      setReviewLink((current) =>
+        current?.recordId === saved.id ? null : current
+      );
+      setNotice(`${saved.name} is now public at ${summitPath(saved.slug)}.`);
+    } catch (caught) {
+      setActionError(messageFromError(caught));
+    } finally {
+      setPublishingId(null);
+    }
+  }
+
   function handleSaved(saved: SummitRecord, created: boolean) {
     setSummits((current) =>
       created
         ? [saved, ...current]
         : current.map((item) => (item.id === saved.id ? saved : item))
+    );
+    setReviewLink((current) =>
+      current?.recordId === saved.id && saved.status !== "review"
+        ? null
+        : current
     );
     setEditor(null);
     setActionError("");
@@ -231,6 +359,54 @@ export default function SummitManager() {
             {notice}
           </p>
         ) : null}
+        {reviewLink ? (
+          <div className={styles.summitSharePanel} aria-label="Review link">
+            <div className={styles.summitShareCopy}>
+              <strong>Share review link · {reviewLink.name}</strong>
+              <p>
+                Anyone with this private link can preview the summit without
+                signing in while it is in Review. Making it public activates
+                its public URL and redirects this link there.
+              </p>
+            </div>
+            <div className={styles.summitShareControls}>
+              <input
+                className={styles.summitShareInput}
+                value={reviewLink.url}
+                readOnly
+                onFocus={(event) => event.currentTarget.select()}
+                aria-label="Review link URL"
+              />
+              <button
+                type="button"
+                className={styles.pbAction}
+                onClick={() => void handleCopyReviewLink()}
+              >
+                {linkCopied ? <CheckIcon /> : <CopyIcon />}
+                {linkCopied ? "Copied" : "Copy link"}
+              </button>
+              <Link
+                href={reviewLink.path}
+                target="_blank"
+                rel="noreferrer"
+                className={styles.pbAction}
+              >
+                <ArrowUpRightIcon />
+                Open preview
+              </Link>
+              <button
+                type="button"
+                className={styles.pbAction}
+                onClick={() => {
+                  setReviewLink(null);
+                  setLinkCopied(false);
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         {!ready ? (
           <p className={styles.pbLoading} role="status">
@@ -264,9 +440,11 @@ export default function SummitManager() {
               <tbody>
                 {summits.map((record) => {
                   const busy = deletingId === record.id;
+                  const sharing = sharingId === record.id;
+                  const publishing = publishingId === record.id;
 
                   return (
-                    <tr key={record.id} aria-busy={busy}>
+                    <tr key={record.id} aria-busy={busy || sharing || publishing}>
                       <td>
                         <button
                           type="button"
@@ -384,6 +562,31 @@ export default function SummitManager() {
                               <ArrowUpRightIcon />
                               View
                             </Link>
+                          ) : record.status === "review" ? (
+                            <>
+                              <button
+                                type="button"
+                                className={`${styles.pbAction} ${styles.summitShareAction}`}
+                                onClick={() => void handleShareReviewLink(record)}
+                                disabled={busy || sharing || publishing}
+                                aria-label={`Share review link for ${record.name}`}
+                                title="Create and copy a private review link for the event organiser"
+                              >
+                                <CopyIcon />
+                                {sharing ? "Creating…" : "Share link"}
+                              </button>
+                              <button
+                                type="button"
+                                className={`${styles.pbAction} ${styles.summitPublishAction}`}
+                                onClick={() => void handlePublish(record)}
+                                disabled={busy || sharing || publishing}
+                                aria-label={`Make ${record.name} public`}
+                                title="Publish this reviewed summit on its public URL"
+                              >
+                                <CheckIcon />
+                                {publishing ? "Publishing…" : "Make public"}
+                              </button>
+                            </>
                           ) : (
                             <span
                               className={`${styles.pbAction} ${styles.summitOffline}`}
@@ -396,7 +599,7 @@ export default function SummitManager() {
                             type="button"
                             className={`${styles.pbAction} ${styles.summitDeleteAction}`}
                             onClick={() => void handleDelete(record)}
-                            disabled={busy}
+                            disabled={busy || sharing || publishing}
                             aria-label={`Delete ${record.name}`}
                             title="Delete summit"
                           >

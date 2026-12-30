@@ -1,0 +1,211 @@
+.banner {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  left: 20px;
+  z-index: 1200;
+  display: grid;
+  gap: 12px;
+  width: min(560px, calc(100vw - 40px));
+  max-height: calc(100svh - 40px);
+  padding: 22px 24px 20px;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(236, 116, 10, 0.2), transparent 42%),
+    #17222e;
+  color: #fffdf9;
+  box-shadow: 0 24px 64px rgba(10, 16, 22, 0.38);
+  font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+.bannerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kicker {
+  color: #f79445;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.closeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #fff;
+}
+
+.title {
+  margin: 0;
+  color: #fffdf9;
+  font-family: var(--font-laila), "Laila", Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+}
+
+.copy {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.copy a {
+  color: #ffd0a6;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.currentChoice {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.primaryButton,
+.secondaryButton {
+  min-height: 40px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.primaryButton {
+  border: 1px solid #ec740a;
+  background: #ec740a;
+  color: #fff;
+}
+
+.primaryButton:hover {
+  border-color: #f79445;
+  background: #f79445;
+  transform: translateY(-1px);
+}
+
+.secondaryButton {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: transparent;
+  color: #fff;
+}
+
+.secondaryButton:hover {
+  border-color: rgba(255, 255, 255, 0.62);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.finePrint {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.settingsButton {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 1150;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 8px 13px;
+  border: 1px solid rgba(23, 34, 46, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.94);
+  color: #17222e;
+  box-shadow: 0 8px 24px rgba(23, 34, 46, 0.14);
+  font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.settingsButton:hover {
+  border-color: #ec740a;
+  color: #b45309;
+}
+
+.settingsDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ec740a;
+}
+
+@media (max-width: 640px) {
+  .banner {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+    max-height: calc(100svh - 24px);
+    padding: 18px 18px 16px;
+    border-radius: 14px;
+  }
+
+  .title {
+    font-size: 20px;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    width: 100%;
+  }
+
+  .settingsButton {
+    bottom: 12px;
+    left: 12px;
+  }
+}

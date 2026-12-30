@@ -338,6 +338,8 @@ export default async function EventsPage() {
             <Link href="/events" className={styles.active} aria-current="page">
               Events
             </Link>
+            <Link href="/carriers">Carriers</Link>
+            <Link href="/shipping-quotes">Quotes</Link>
             <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
           </nav>

@@ -805,7 +805,8 @@ export default function SummitEditor({
                   ))}
                 </select>
                 <span className={styles.summitFieldHint}>
-                  Only public summits are served on the public site.
+                  Only public summits are served on the public site. While in
+                  Review, share a private review link from the summits list.
                 </span>
               </label>
 

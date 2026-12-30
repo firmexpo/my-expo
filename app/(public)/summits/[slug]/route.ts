@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicSummitPage } from "@/app/lib/summit-service";
 import { getGlobalThumbnailUrl } from "@/app/lib/site-settings-service";
-import { injectGoogleTagManagerHtml } from "@/lib/google-tag-manager";
+import { injectPublicConsentHtml } from "@/lib/cookie-consent-snippet";
 import { buildSummitHtml, isValidSummitSlug } from "@/lib/summits";
 
 export const runtime = "nodejs";
@@ -31,7 +31,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       console.error("Failed to load global thumbnail:", error);
     }
 
-    const html = injectGoogleTagManagerHtml(
+    const html = injectPublicConsentHtml(
       buildSummitHtml(summit.pageHtml, summit.metadata, {
         name: summit.name,
         slug: summit.slug,

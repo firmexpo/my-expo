@@ -1,8 +1,9 @@
-export type UploadFolder = "products" | "dealers" | "categories" | "summits" | "launches" | "events" | "uploads";
+export type UploadFolder = "products" | "dealers" | "carriers" | "categories" | "summits" | "launches" | "events" | "uploads";
 
 export const UPLOAD_FOLDERS: UploadFolder[] = [
   "products",
   "dealers",
+  "carriers",
   "categories",
   "summits",
   "launches",
@@ -13,6 +14,7 @@ export const UPLOAD_FOLDERS: UploadFolder[] = [
 export const IMAGE_ONLY_UPLOAD_FOLDERS: UploadFolder[] = [
   "products",
   "dealers",
+  "carriers",
   "categories",
   "summits",
   "launches",

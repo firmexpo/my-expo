@@ -126,7 +126,7 @@ export function parseSummitMetaTags(input: string): SummitMetaTagsParseResult {
         break;
       case "og:type":
         openGraph.type = content;
-        break;
+        break; 
       case "og:site_name":
         openGraph.siteName = content;
         break;

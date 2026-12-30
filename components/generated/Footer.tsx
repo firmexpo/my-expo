@@ -45,6 +45,8 @@ export default function Footer({ style }: { style?: CSSProperties }) {
         <Link href="/summits" style={{ color: "inherit", textDecoration: "none" }}>Summits</Link>
         <Link href="/launches" style={{ color: "inherit", textDecoration: "none" }}>Launches</Link>
         <Link href="/events" style={{ color: "inherit", textDecoration: "none" }}>Events</Link>
+        <Link href="/carriers" style={{ color: "inherit", textDecoration: "none" }}>Carriers</Link>
+        <Link href="/shipping-quotes" style={{ color: "inherit", textDecoration: "none" }}>Quotes</Link>
         <Link href="/dealerships" style={{ color: "inherit", textDecoration: "none" }}>Dealerships</Link>
         <Link href="/about" style={{ color: "inherit", textDecoration: "none" }}>About</Link>
         <Link href="/demo" style={{ color: "inherit", textDecoration: "none" }}>Demo</Link>

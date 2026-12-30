@@ -13,6 +13,10 @@ export type SummitPageOptionsData = {
   items: SummitPageOption[];
 };
 
+export type SummitReviewLinkData = {
+  path: string;
+};
+
 export async function fetchSummits(): Promise<SummitListData> {
   return requestApi<SummitListData>("/api/b-administrator/summits");
 }
@@ -40,6 +44,15 @@ export async function updateSummit(
       method: "PUT",
       body: JSON.stringify(input),
     }
+  );
+}
+
+export async function createSummitReviewLink(
+  id: string
+): Promise<SummitReviewLinkData> {
+  return requestApi<SummitReviewLinkData>(
+    `/api/b-administrator/summits/${encodeURIComponent(id)}/review-link`,
+    { method: "POST" }
   );
 }
 

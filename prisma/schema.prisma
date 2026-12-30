@@ -54,6 +54,38 @@ enum DealerSupplyRange {
   SELECTED_REGION
 }
 
+enum CarrierStatus {
+  DRAFT
+  PUBLIC
+}
+
+enum CarrierCoverageRange {
+  WORLDWIDE
+  SELECTED_REGION
+}
+
+enum ShippingQuoteStatus {
+  OPEN
+  AWARDED
+  CLOSED
+}
+
+enum ShippingQuoteOfferStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  ACCEPTED
+}
+
+enum ShippingQuoteMode {
+  OCEAN
+  AIR
+  ROAD
+  RAIL
+  MULTIMODAL
+  OTHER
+}
+
 model AdminUser {
   id                      String            @id @default(cuid())
   email                   String            @unique @db.VarChar(191)
@@ -75,6 +107,8 @@ model AdminUser {
   updatedBusinessEvents   BusinessEvent[]   @relation("BusinessEventUpdatedBy")
   createdDealers          Dealer[]          @relation("DealerCreatedBy")
   updatedDealers          Dealer[]          @relation("DealerUpdatedBy")
+  createdCarriers         ShippingCarrier[] @relation("CarrierCreatedBy")
+  updatedCarriers         ShippingCarrier[] @relation("CarrierUpdatedBy")
   updatedGlobalSettings   GlobalSetting[]   @relation("GlobalSettingUpdatedBy")
 
   @@index([isActive])
@@ -127,6 +161,7 @@ model Summit {
   name        String          @db.VarChar(160)
   slug        String          @unique @db.VarChar(191)
   status      SummitStatus    @default(DRAFT)
+  reviewToken String?         @unique @db.VarChar(191)
   metadata    Json
   pageId      String          @db.VarChar(191)
   createdById String?         @db.VarChar(191)
@@ -223,6 +258,103 @@ model Dealer {
   @@index([createdById])
   @@index([updatedById])
   @@map("dealers")
+}
+
+model ShippingCarrier {
+  id                String                 @id @default(cuid())
+  name              String                 @db.VarChar(200)
+  status            CarrierStatus          @default(DRAFT)
+  coverageRange     CarrierCoverageRange   @default(WORLDWIDE)
+  coverageRegions   Json?
+  coverageCountries Json?
+  contactName       String                 @default("") @db.VarChar(160)
+  contactRole       String                 @default("") @db.VarChar(120)
+  email             String                 @default("") @db.VarChar(191)
+  phone             String                 @default("") @db.VarChar(80)
+  website           String                 @default("") @db.VarChar(2048)
+  address           String                 @default("") @db.VarChar(500)
+  description       String                 @db.Text
+  services          Json
+  logoUrl           String                 @default("") @db.VarChar(2048)
+  coverImageUrl     String                 @default("") @db.VarChar(2048)
+  visibility        Json
+  createdById       String?                @db.VarChar(191)
+  updatedById       String?                @db.VarChar(191)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  createdBy         AdminUser?             @relation("CarrierCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy         AdminUser?             @relation("CarrierUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  quoteRequests     ShippingQuoteRequest[] @relation("ShippingQuotePreferredCarrier")
+  quoteOffers       ShippingQuoteOffer[]   @relation("ShippingQuoteOfferCarrier")
+
+  @@index([status])
+  @@index([updatedAt])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("shipping_carriers")
+}
+
+model ShippingQuoteRequest {
+  id                    String               @id @default(cuid())
+  reference             String               @unique @db.VarChar(24)
+  trackingToken         String               @unique @db.VarChar(64)
+  status                ShippingQuoteStatus  @default(OPEN)
+  mode                  ShippingQuoteMode    @default(OCEAN)
+  preferredCarrierId    String?              @db.VarChar(191)
+  contactName           String               @db.VarChar(160)
+  companyName           String               @default("") @db.VarChar(200)
+  email                 String               @db.VarChar(191)
+  phone                 String               @default("") @db.VarChar(80)
+  originCountry         String               @db.VarChar(120)
+  originCity            String               @db.VarChar(160)
+  originPostalCode      String               @default("") @db.VarChar(40)
+  destinationCountry    String               @db.VarChar(120)
+  destinationCity       String               @db.VarChar(160)
+  destinationPostalCode String               @default("") @db.VarChar(40)
+  cargoDescription      String               @db.Text
+  weightKg              Float?
+  volumeCbm             Float?
+  palletCount           Int?
+  incoterms             String               @default("") @db.VarChar(40)
+  readyDate             DateTime?
+  targetDeliveryDate    DateTime?
+  notes                 String               @default("") @db.Text
+  adminNotes            String               @default("") @db.Text
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  preferredCarrier      ShippingCarrier?     @relation("ShippingQuotePreferredCarrier", fields: [preferredCarrierId], references: [id], onDelete: SetNull)
+  offers                ShippingQuoteOffer[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([preferredCarrierId])
+  @@map("shipping_quote_requests")
+}
+
+model ShippingQuoteOffer {
+  id           String                   @id @default(cuid())
+  requestId    String                   @db.VarChar(191)
+  carrierId    String?                  @db.VarChar(191)
+  companyName  String                   @db.VarChar(200)
+  contactName  String                   @db.VarChar(160)
+  contactEmail String                   @db.VarChar(191)
+  contactPhone String                   @default("") @db.VarChar(80)
+  amount       Decimal                  @db.Decimal(12, 2)
+  currency     String                   @default("USD") @db.VarChar(3)
+  transitDays  Int?
+  validUntil   DateTime?
+  details      String                   @default("") @db.Text
+  status       ShippingQuoteOfferStatus @default(PENDING)
+  adminNotes   String                   @default("") @db.Text
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  request      ShippingQuoteRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  carrier      ShippingCarrier?         @relation("ShippingQuoteOfferCarrier", fields: [carrierId], references: [id], onDelete: SetNull)
+
+  @@index([requestId])
+  @@index([carrierId])
+  @@index([status])
+  @@map("shipping_quote_offers")
 }
 
 model GlobalSetting {

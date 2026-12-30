@@ -490,6 +490,7 @@ export type SummitRenderFallback = {
   slug: string;
   globalThumbnailUrl?: string;
   pathPrefix?: string;
+  robots?: string;
 };
 
 function fallbackPublicPath(fallback: SummitRenderFallback): string {
@@ -617,9 +618,10 @@ function renderMetadataTags(
   const twitterImage =
     cleanString(twitter.images?.[0]) || openGraphImage?.url;
 
+  const robots = cleanString(fallback.robots) || "index, follow";
   const tags = [
     `<title>${escapeHtml(title)}</title>`,
-    `<meta name="robots" content="index, follow" />`,
+    `<meta name="robots" content="${escapeHtml(robots)}" />`,
   ];
 
   if (description) {
@@ -831,4 +833,15 @@ export function buildSummitHtml(
     buildSummitDocument(pageHtml, metadataInput, fallback),
     chromeSection
   );
+}
+
+export function injectSummitReviewBanner(html: string, summitName: string): string {
+  const label = escapeHtml(summitName.trim() || "This summit");
+  const banner = `<div id="firmexpo-review-banner" role="status"><strong>Review preview</strong><span>${label} is being reviewed and is not public yet.</span></div>`;
+  const bodyMatch = /<body\b[^>]*>/i.exec(html);
+  if (bodyMatch) {
+    const insertAt = bodyMatch.index + bodyMatch[0].length;
+    return `${html.slice(0, insertAt)}\n${banner}${html.slice(insertAt)}`;
+  }
+  return `${banner}\n${html}`;
 }
