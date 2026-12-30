@@ -672,7 +672,6 @@ function buildSummitHeaderHtml(
     ${headerLink("/launches", "Launches", "launches", active)}
     ${headerLink("/events", "Events", "events", active)}
     ${headerLink("/carriers", "Carriers", "carriers", active)}
-    <a href="/shipping-quotes">Quotes</a>
     <a href="/dealerships">Dealerships</a>
     <a href="/about">About</a>
     <!--a href="mailto:${site.email}">Contact</a -->
@@ -721,7 +720,6 @@ function buildDesktopFooterHtml(): string {
             <a href="/launches">Launches</a>
             <a href="/events">Events</a>
             <a href="/carriers">Carriers</a>
-            <a href="/shipping-quotes">Quotes</a>
             <a href="/dealerships">Dealerships</a>
             <a href="/about">About</a>
             <a href="/demo">Demo</a>
@@ -764,7 +762,6 @@ function buildMobileFooterHtml(): string {
           <a href="/launches">Launches</a>
           <a href="/events">Events</a>
           <a href="/carriers">Carriers</a>
-          <a href="/shipping-quotes">Quotes</a>
           <a href="/dealerships">Dealerships</a>
           <a href="/about">About</a>
           <a href="/demo">Demo</a>

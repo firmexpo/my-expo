@@ -29,13 +29,6 @@ export default function ShippingQuotesLayout({
             <Link href="/launches">Launches</Link>
             <Link href="/events">Events</Link>
             <Link href="/carriers">Carriers</Link>
-            <Link
-              href="/shipping-quotes"
-              className={styles.active}
-              aria-current="page"
-            >
-              Quotes
-            </Link>
             <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
           </nav>

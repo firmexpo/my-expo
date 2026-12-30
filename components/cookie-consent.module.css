@@ -10,13 +10,11 @@
   max-height: calc(100svh - 40px);
   padding: 22px 24px 20px;
   overflow-y: auto;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 16px;
-  background:
-    radial-gradient(circle at 100% 0, rgba(236, 116, 10, 0.2), transparent 42%),
-    #17222e;
-  color: #fffdf9;
-  box-shadow: 0 24px 64px rgba(10, 16, 22, 0.38);
+  border: 1px solid rgba(23, 34, 46, 0.16);
+  border-radius: 0;
+  background: #fffdf9;
+  color: #17222e;
+  box-shadow: 0 18px 48px rgba(10, 16, 22, 0.22);
   font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -28,7 +26,7 @@
 }
 
 .kicker {
-  color: #f79445;
+  color: #b45309;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -42,10 +40,10 @@
   justify-content: center;
   min-height: 30px;
   padding: 6px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
+  border: 1px solid rgba(23, 34, 46, 0.24);
+  border-radius: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(23, 34, 46, 0.78);
   font: inherit;
   font-size: 11px;
   font-weight: 500;
@@ -54,13 +52,13 @@
 }
 
 .closeButton:hover {
-  border-color: rgba(255, 255, 255, 0.42);
-  color: #fff;
+  border-color: rgba(23, 34, 46, 0.55);
+  color: #17222e;
 }
 
 .title {
   margin: 0;
-  color: #fffdf9;
+  color: #17222e;
   font-family: var(--font-laila), "Laila", Georgia, "Times New Roman", serif;
   font-size: 22px;
   font-weight: 600;
@@ -70,22 +68,78 @@
 
 .copy {
   margin: 0;
-  color: rgba(255, 255, 255, 0.76);
+  color: rgba(23, 34, 46, 0.76);
   font-size: 13px;
   line-height: 1.65;
 }
 
 .copy a {
-  color: #ffd0a6;
+  color: #b45309;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .currentChoice {
   margin: 0;
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(23, 34, 46, 0.6);
   font-size: 11px;
   line-height: 1.4;
+}
+
+.preferences {
+  display: grid;
+  border: 1px solid rgba(23, 34, 46, 0.16);
+  background: rgba(23, 34, 46, 0.025);
+}
+
+.preferenceRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 14px;
+  cursor: pointer;
+}
+
+.preferenceRow + .preferenceRow {
+  border-top: 1px solid rgba(23, 34, 46, 0.12);
+}
+
+.preferenceRowDisabled {
+  cursor: default;
+}
+
+.preferenceText {
+  display: grid;
+  gap: 3px;
+}
+
+.preferenceTitle {
+  color: #17222e;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.preferenceCopy {
+  color: rgba(23, 34, 46, 0.64);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.checkbox {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  border-radius: 0;
+  accent-color: #ec740a;
+  cursor: pointer;
+}
+
+.checkbox:disabled {
+  cursor: default;
+  opacity: 0.65;
 }
 
 .actions {
@@ -98,9 +152,9 @@
 
 .primaryButton,
 .secondaryButton {
-  min-height: 40px;
-  padding: 10px 16px;
-  border-radius: 999px;
+  min-height: 42px;
+  padding: 11px 18px;
+  border-radius: 0;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -121,62 +175,27 @@
 }
 
 .primaryButton:hover {
-  border-color: #f79445;
-  background: #f79445;
+  border-color: #d96407;
+  background: #d96407;
   transform: translateY(-1px);
 }
 
 .secondaryButton {
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: transparent;
-  color: #fff;
+  border: 1px solid rgba(23, 34, 46, 0.38);
+  background: #fffdf9;
+  color: #17222e;
 }
 
 .secondaryButton:hover {
-  border-color: rgba(255, 255, 255, 0.62);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(23, 34, 46, 0.72);
+  background: rgba(23, 34, 46, 0.06);
 }
 
 .finePrint {
   margin: 0;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(23, 34, 46, 0.56);
   font-size: 10px;
   line-height: 1.55;
-}
-
-.settingsButton {
-  position: fixed;
-  bottom: 16px;
-  left: 16px;
-  z-index: 1150;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 8px 13px;
-  border: 1px solid rgba(23, 34, 46, 0.18);
-  border-radius: 999px;
-  background: rgba(255, 253, 249, 0.94);
-  color: #17222e;
-  box-shadow: 0 8px 24px rgba(23, 34, 46, 0.14);
-  font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-}
-
-.settingsButton:hover {
-  border-color: #ec740a;
-  color: #b45309;
-}
-
-.settingsDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ec740a;
 }
 
 @media (max-width: 640px) {
@@ -187,7 +206,7 @@
     width: auto;
     max-height: calc(100svh - 24px);
     padding: 18px 18px 16px;
-    border-radius: 14px;
+    border-radius: 0;
   }
 
   .title {
@@ -202,10 +221,5 @@
   .primaryButton,
   .secondaryButton {
     width: 100%;
-  }
-
-  .settingsButton {
-    bottom: 12px;
-    left: 12px;
   }
 }

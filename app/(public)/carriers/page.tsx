@@ -149,7 +149,6 @@ export default async function CarriersPage() {
             >
               Carriers
             </Link>
-            <Link href="/shipping-quotes">Quotes</Link>
             <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
           </nav>

@@ -96,11 +96,14 @@ export default function CookieConsent({
   const [hydrated, setHydrated] = useState(false);
   const [choice, setChoice] = useState<CookieConsentChoice | null>(null);
   const [bannerOpen, setBannerOpen] = useState(false);
+  const [customizing, setCustomizing] = useState(false);
+  const [analyticsSelected, setAnalyticsSelected] = useState(false);
 
   useEffect(() => {
     const stored = readConsentCookie();
     setChoice(stored);
     setBannerOpen(stored === null);
+    setAnalyticsSelected(stored === COOKIE_CONSENT_ACCEPTED);
     setHydrated(true);
   }, []);
 
@@ -120,7 +123,13 @@ export default function CookieConsent({
   ]);
 
   useEffect(() => {
-    const openSettings = () => setBannerOpen(true);
+    const openSettings = () => {
+      const stored = readConsentCookie();
+      setChoice(stored);
+      setAnalyticsSelected(stored === COOKIE_CONSENT_ACCEPTED);
+      setCustomizing(false);
+      setBannerOpen(true);
+    };
     window.addEventListener(COOKIE_SETTINGS_EVENT, openSettings);
     return () =>
       window.removeEventListener(COOKIE_SETTINGS_EVENT, openSettings);
@@ -129,7 +138,18 @@ export default function CookieConsent({
   function choose(nextChoice: CookieConsentChoice) {
     writeConsentCookie(nextChoice);
     setChoice(nextChoice);
+    setCustomizing(false);
     setBannerOpen(false);
+  }
+
+  function closeBanner() {
+    setCustomizing(false);
+    setBannerOpen(false);
+  }
+
+  function openCustomize() {
+    setAnalyticsSelected(choice === COOKIE_CONSENT_ACCEPTED);
+    setCustomizing(true);
   }
 
   if (!hydrated) return null;
@@ -149,64 +169,133 @@ export default function CookieConsent({
             <button
               type="button"
               className={styles.closeButton}
-              onClick={() => setBannerOpen(false)}
+              onClick={closeBanner}
             >
               Close
             </button>
           ) : null}
         </div>
-        <h2 id="cookie-consent-title" className={styles.title}>
-          Your cookie choices
-        </h2>
-        <p id="cookie-consent-description" className={styles.copy}>
-          Essential cookies keep FirmExpo secure and working, including form
-          protection and remembering this choice. With your permission, Google
-          Analytics cookies help us understand how visitors use the site and
-          improve it.
-        </p>
-        {choice ? (
-          <p className={styles.currentChoice}>
-            Current choice:{" "}
-            {choice === COOKIE_CONSENT_ACCEPTED
-              ? "All cookies accepted"
-              : "Essential cookies only"}
-          </p>
-        ) : null}
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            onClick={() => choose(COOKIE_CONSENT_ESSENTIAL)}
-          >
-            Essential only
-          </button>
-          <button
-            type="button"
-            className={styles.primaryButton}
-            onClick={() => choose(COOKIE_CONSENT_ACCEPTED)}
-          >
-            Accept all cookies
-          </button>
-        </div>
-        <p className={styles.finePrint}>
-          You can change your choice at any time using the Cookie settings
-          button.
-        </p>
+        {customizing ? (
+          <>
+            <h2 id="cookie-consent-title" className={styles.title}>
+              Customize your cookie choices
+            </h2>
+            <p id="cookie-consent-description" className={styles.copy}>
+              Essential cookies are always active. Choose whether FirmExpo may
+              use Google Analytics cookies to understand how visitors use the
+              site and improve it.
+            </p>
+            <div className={styles.preferences}>
+              <label className={`${styles.preferenceRow} ${styles.preferenceRowDisabled}`}>
+                <span className={styles.preferenceText}>
+                  <span className={styles.preferenceTitle}>
+                    Strictly necessary
+                  </span>
+                  <span className={styles.preferenceCopy}>
+                    Required for security, form protection, and remembering
+                    your choice. Always active.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  className={styles.checkbox}
+                  checked
+                  readOnly
+                  disabled
+                />
+              </label>
+              <label className={styles.preferenceRow}>
+                <span className={styles.preferenceText}>
+                  <span className={styles.preferenceTitle}>Analytics</span>
+                  <span className={styles.preferenceCopy}>
+                    Helps us measure site traffic and improve the visitor
+                    experience.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  className={styles.checkbox}
+                  checked={analyticsSelected}
+                  onChange={(event) =>
+                    setAnalyticsSelected(event.target.checked)
+                  }
+                />
+              </label>
+            </div>
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => setCustomizing(false)}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                className={styles.primaryButton}
+                onClick={() =>
+                  choose(
+                    analyticsSelected
+                      ? COOKIE_CONSENT_ACCEPTED
+                      : COOKIE_CONSENT_ESSENTIAL,
+                  )
+                }
+              >
+                Save preferences
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 id="cookie-consent-title" className={styles.title}>
+              Your cookie choices
+            </h2>
+            <p id="cookie-consent-description" className={styles.copy}>
+              Essential cookies keep FirmExpo secure and working, including
+              form protection and remembering this choice. With your
+              permission, Google Analytics cookies help us understand how
+              visitors use the site and improve it.
+            </p>
+            {choice ? (
+              <p className={styles.currentChoice}>
+                Current choice:{" "}
+                {choice === COOKIE_CONSENT_ACCEPTED
+                  ? "All cookies accepted"
+                  : "Essential cookies only"}
+              </p>
+            ) : null}
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => choose(COOKIE_CONSENT_ESSENTIAL)}
+              >
+                Deny
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={openCustomize}
+              >
+                Customize
+              </button>
+              <button
+                type="button"
+                className={styles.primaryButton}
+                onClick={() => choose(COOKIE_CONSENT_ACCEPTED)}
+              >
+                Accept
+              </button>
+            </div>
+            <p className={styles.finePrint}>
+              To change this choice later, clear this site&apos;s cookies in
+              your browser.
+            </p>
+          </>
+        )}
       </aside>
     );
   }
 
-  if (!choice) return null;
-
-  return (
-    <button
-      type="button"
-      className={styles.settingsButton}
-      onClick={() => setBannerOpen(true)}
-      aria-label="Open cookie settings"
-    >
-      <span className={styles.settingsDot} aria-hidden="true" />
-      Cookie settings
-    </button>
-  );
+  return null;
 }

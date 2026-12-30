@@ -425,7 +425,6 @@ export default async function SummitsPage() {
             <Link href="/launches">Launches</Link>
             <Link href="/events">Events</Link>
             <Link href="/carriers">Carriers</Link>
-            <Link href="/shipping-quotes">Quotes</Link>
             <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
           </nav>

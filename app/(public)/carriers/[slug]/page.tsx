@@ -257,7 +257,6 @@ export default async function CarrierProfilePage({ params }: PageProps) {
             >
               Carriers
             </Link>
-            <Link href="/shipping-quotes">Quotes</Link>
             <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
           </nav>

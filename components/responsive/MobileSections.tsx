@@ -202,7 +202,6 @@ export function MobileFooter() {
             <Link href="/launches" className="transition-colors hover:text-white">Launches</Link>
             <Link href="/events" className="transition-colors hover:text-white">Events</Link>
             <Link href="/carriers" className="transition-colors hover:text-white">Carriers</Link>
-            <Link href="/shipping-quotes" className="transition-colors hover:text-white">Quotes</Link>
             <Link href="/dealerships" className="transition-colors hover:text-white">Dealerships</Link>
             <Link href="/about" className="transition-colors hover:text-white">About</Link>
             <Link href="/demo" className="transition-colors hover:text-white">Demo</Link>
