@@ -3,18 +3,36 @@ import type {
   BusinessEventPageOption,
   BusinessEventRecord,
 } from "@/lib/business-events";
-import { requestApi } from "./page-builder-api";
+import {
+  requestApi,
+  type PageBuilderPagination,
+} from "./page-builder-api";
+
+export type BusinessEventListPagination = PageBuilderPagination;
 
 export type BusinessEventListData = {
   items: BusinessEventRecord[];
+  pagination: BusinessEventListPagination;
 };
 
 export type BusinessEventPageOptionsData = {
   items: BusinessEventPageOption[];
 };
 
-export async function fetchBusinessEvents(): Promise<BusinessEventListData> {
-  return requestApi<BusinessEventListData>("/api/b-administrator/events");
+export async function fetchBusinessEvents(options: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+} = {}): Promise<BusinessEventListData> {
+  const query = new URLSearchParams();
+  if (options.page) query.set("page", String(options.page));
+  if (options.pageSize) query.set("pageSize", String(options.pageSize));
+  if (options.q?.trim()) query.set("q", options.q.trim());
+
+  const suffix = query.toString();
+  return requestApi<BusinessEventListData>(
+    `/api/b-administrator/events${suffix ? `?${suffix}` : ""}`
+  );
 }
 
 export async function fetchBusinessEventPageOptions(): Promise<BusinessEventPageOptionsData> {

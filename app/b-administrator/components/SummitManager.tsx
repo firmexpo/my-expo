@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import CodeBoosterCredit from "@/components/CodeBoosterCredit";
 import styles from "../admin.module.css";
 import SummitEditor from "./SummitEditor";
@@ -14,6 +14,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   PlusIcon,
+  SearchIcon,
   TrashIcon,
 } from "./AdminIcons";
 import {
@@ -21,6 +22,7 @@ import {
   deleteSummit,
   fetchSummits,
   updateSummit,
+  type SummitListPagination,
 } from "../lib/summit-api";
 import {
   SUMMIT_STATUS_LABELS,
@@ -29,6 +31,8 @@ import {
   type SummitRecord,
   type SummitStatus,
 } from "@/lib/summits";
+
+const LIST_PAGE_SIZE = 8;
 
 function messageFromError(error: unknown): string {
   return error instanceof Error
@@ -84,6 +88,13 @@ async function copyTextToClipboard(value: string): Promise<boolean> {
 
 export default function SummitManager() {
   const [summits, setSummits] = useState<SummitRecord[]>([]);
+  const [pagination, setPagination] = useState<SummitListPagination | null>(
+    null
+  );
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [reloadToken, setReloadToken] = useState(0);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -101,25 +112,71 @@ export default function SummitManager() {
   } | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [editor, setEditor] = useState<SummitRecord | "new" | null>(null);
+  const requestIdRef = useRef(0);
 
-  const loadSummits = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const loadSummits = useCallback(
+    async (requestedPage: number, searchQuery: string) => {
+      const requestId = ++requestIdRef.current;
+      setLoading(true);
+      setError("");
 
-    try {
-      const data = await fetchSummits();
-      setSummits(data.items);
-    } catch (caught) {
-      setError(messageFromError(caught));
-    } finally {
-      setReady(true);
-      setLoading(false);
-    }
-  }, []);
+      try {
+        let result = await fetchSummits({
+          page: requestedPage,
+          pageSize: LIST_PAGE_SIZE,
+          q: searchQuery,
+        });
+        const lastPage = Math.max(1, result.pagination.totalPages);
+
+        if (requestedPage > lastPage) {
+          result = await fetchSummits({
+            page: lastPage,
+            pageSize: LIST_PAGE_SIZE,
+            q: searchQuery,
+          });
+        }
+
+        if (requestId !== requestIdRef.current) return;
+
+        setSummits(result.items);
+        setPagination(result.pagination);
+        setPage(
+          result.pagination.totalPages === 0 ? 1 : result.pagination.page
+        );
+      } catch (caught) {
+        if (requestId !== requestIdRef.current) return;
+        setError(messageFromError(caught));
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setReady(true);
+          setLoading(false);
+        }
+      }
+    },
+    []
+  );
 
   useEffect(() => {
-    void loadSummits();
-  }, [loadSummits]);
+    void loadSummits(page, query);
+  }, [loadSummits, page, query, reloadToken]);
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (trimmed === query) return;
+
+    const timer = window.setTimeout(() => {
+      setPage(1);
+      setQuery(trimmed);
+    }, 280);
+
+    return () => window.clearTimeout(timer);
+  }, [search, query]);
+
+  function handleClearSearch() {
+    setSearch("");
+    if (query) setQuery("");
+    if (page !== 1) setPage(1);
+  }
 
   useEffect(() => {
     if (!notice) return;
@@ -145,6 +202,10 @@ export default function SummitManager() {
       setSummits((current) =>
         current.filter((item) => item.id !== record.id)
       );
+      if (summits.length === 1 && page > 1) {
+        setPage((current) => current - 1);
+      }
+      setReloadToken((current) => current + 1);
       setReviewLink((current) =>
         current?.recordId === record.id ? null : current
       );
@@ -270,11 +331,12 @@ export default function SummitManager() {
   }
 
   function handleSaved(saved: SummitRecord, created: boolean) {
-    setSummits((current) =>
-      created
-        ? [saved, ...current]
-        : current.map((item) => (item.id === saved.id ? saved : item))
-    );
+    if (created) {
+      setSearch("");
+      setQuery("");
+      setPage(1);
+    }
+    setReloadToken((current) => current + 1);
     setReviewLink((current) =>
       current?.recordId === saved.id && saved.status !== "review"
         ? null
@@ -299,6 +361,10 @@ export default function SummitManager() {
       />
     );
   }
+
+  const total = pagination?.total ?? 0;
+  const currentPage = pagination?.page ?? page;
+  const totalPages = Math.max(1, pagination?.totalPages ?? 1);
 
   return (
     <div className={styles.page}>
@@ -345,8 +411,46 @@ export default function SummitManager() {
             </p>
           </div>
           <span className={styles.panelMeta}>
-            {ready ? `${summits.length} ${summits.length === 1 ? "summit" : "summits"}` : "Loading"}
+            {ready
+              ? `${total} ${total === 1 ? "summit" : "summits"}`
+              : "Loading"}
           </span>
+        </div>
+
+        <div className={styles.listToolbar}>
+          <label className={styles.listSearchField}>
+            <span className={styles.listToolbarLabel}>Search summits</span>
+            <span className={styles.listSearchControl}>
+              <SearchIcon />
+              <input
+                type="search"
+                className={styles.listSearchInput}
+                placeholder="Name, URL, builder page, or metadata…"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </span>
+          </label>
+          <div className={styles.listToolbarSide}>
+            <span className={styles.listResultText} role="status">
+              {!ready || loading
+                ? "Loading…"
+                : query
+                  ? `${total} ${total === 1 ? "match" : "matches"} for “${query}”`
+                  : `Showing ${summits.length} of ${total}`}
+            </span>
+            {search.trim() || query ? (
+              <button
+                type="button"
+                className={styles.listClearButton}
+                onClick={handleClearSearch}
+              >
+                Clear search
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {actionError ? (
@@ -417,13 +521,14 @@ export default function SummitManager() {
             <p>{error}</p>
             <button
               type="button"
-              onClick={() => void loadSummits()}
+              onClick={() => void loadSummits(page, query)}
               disabled={loading}
             >
               Try again
             </button>
           </div>
         ) : summits.length ? (
+          <>
           <div className={styles.pbTableWrap}>
             <table className={`${styles.pbTable} ${styles.summitTable}`}>
               <thead>
@@ -613,6 +718,50 @@ export default function SummitManager() {
                 })}
               </tbody>
             </table>
+          </div>
+
+          {pagination && pagination.total > 0 ? (
+            <div className={`${styles.workspacePager} ${styles.pbTableFooter}`}>
+              <span>
+                Page {currentPage} of {totalPages} · {total}{" "}
+                {total === 1 ? "summit" : "summits"}
+                {query ? ` matching “${query}”` : ""}
+              </span>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setPage(Math.max(1, page - 1))}
+                  disabled={loading || !pagination.hasPreviousPage}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPage(page + 1)}
+                  disabled={loading || !pagination.hasNextPage}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          ) : null}
+          </>
+        ) : query ? (
+          <div className={`${styles.emptyTemplates} ${styles.pbEmpty}`}>
+            <span aria-hidden="true">
+              <SearchIcon />
+            </span>
+            <strong>No summits match “{query}”</strong>
+            <p>
+              Try another name, URL, builder page, or metadata search.
+            </p>
+            <button
+              type="button"
+              className={styles.buttonSecondary}
+              onClick={handleClearSearch}
+            >
+              Clear search
+            </button>
           </div>
         ) : (
           <div className={`${styles.emptyTemplates} ${styles.pbEmpty}`}>

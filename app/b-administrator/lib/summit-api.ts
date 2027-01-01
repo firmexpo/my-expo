@@ -3,10 +3,16 @@ import type {
   SummitPageOption,
   SummitRecord,
 } from "@/lib/summits";
-import { requestApi } from "./page-builder-api";
+import {
+  requestApi,
+  type PageBuilderPagination,
+} from "./page-builder-api";
+
+export type SummitListPagination = PageBuilderPagination;
 
 export type SummitListData = {
   items: SummitRecord[];
+  pagination: SummitListPagination;
 };
 
 export type SummitPageOptionsData = {
@@ -17,8 +23,20 @@ export type SummitReviewLinkData = {
   path: string;
 };
 
-export async function fetchSummits(): Promise<SummitListData> {
-  return requestApi<SummitListData>("/api/b-administrator/summits");
+export async function fetchSummits(options: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+} = {}): Promise<SummitListData> {
+  const query = new URLSearchParams();
+  if (options.page) query.set("page", String(options.page));
+  if (options.pageSize) query.set("pageSize", String(options.pageSize));
+  if (options.q?.trim()) query.set("q", options.q.trim());
+
+  const suffix = query.toString();
+  return requestApi<SummitListData>(
+    `/api/b-administrator/summits${suffix ? `?${suffix}` : ""}`
+  );
 }
 
 export async function fetchSummitPageOptions(): Promise<SummitPageOptionsData> {

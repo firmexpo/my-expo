@@ -1309,6 +1309,116 @@
   justify-self: start;
 }
 
+.listToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--a-line);
+  background: var(--a-panel-2);
+}
+
+.listSearchField {
+  display: grid;
+  flex: 1 1 320px;
+  gap: 6px;
+  max-width: 520px;
+  min-width: 0;
+}
+
+.listToolbarLabel {
+  color: var(--a-ink);
+  font-family: var(--a-ui);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.listSearchControl {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.listSearchControl svg {
+  position: absolute;
+  left: 10px;
+  width: 14px;
+  height: 14px;
+  color: var(--a-faint);
+  pointer-events: none;
+}
+
+.listSearchInput {
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px 8px 32px;
+  border: 1px solid var(--a-line);
+  border-radius: 7px;
+  background: var(--a-panel);
+  color: var(--a-ink);
+  font-family: var(--a-ui);
+  font-size: 11px;
+  line-height: 1.45;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.listSearchInput::placeholder {
+  color: var(--a-faint);
+  opacity: 1;
+}
+
+.listSearchInput:focus {
+  border-color: var(--a-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(236, 116, 10, 0.11);
+}
+
+.listToolbarSide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 36px;
+  margin-left: auto;
+}
+
+.listResultText {
+  color: var(--a-muted);
+  font-family: var(--a-ui);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.listClearButton {
+  min-height: 36px;
+  padding: 8px 11px;
+  border: 1px solid var(--a-line);
+  border-radius: 7px;
+  background: var(--a-panel);
+  color: var(--a-ink);
+  font-family: var(--a-ui);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.listClearButton:hover {
+  border-color: var(--a-accent);
+  color: var(--a-accent-deep);
+}
+
 .emptyTemplates {
   display: grid;
   justify-items: start;
@@ -2001,6 +2111,20 @@
 
   .pbTableFooter {
     padding: 12px 16px;
+  }
+
+  .listToolbar {
+    padding: 12px 16px;
+  }
+
+  .listSearchField {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .listToolbarSide {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .pbModalBackdrop {
