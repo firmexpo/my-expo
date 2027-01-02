@@ -42,7 +42,7 @@ export default function NovaPrecisionPage() {
 
         <div className={styles.heroContent}>
           <p className={styles.eyebrow}>
-            <span /> MANUFACTURING & INDUSTRIAL TECHNOLOGY
+            MANUFACTURING &amp; INDUSTRIAL TECHNOLOGY
           </p>
 
           <h1>

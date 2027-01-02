@@ -34,7 +34,6 @@
 .page{min-height:70vh;padding:clamp(40px,6vw,84px) var(--gutter) 110px;background-color:var(--paper);background-image:var(--grain);color:var(--ink);font-family:var(--sans);overflow-x:clip}
 .pageHeading{max-width:780px;margin-bottom:44px}
 .eyebrow{display:inline-flex;align-items:center;gap:12px;font:500 11.5px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ember-deep);margin-bottom:18px}
-.eyebrow::before{content:"";width:30px;height:2px;background:var(--ember);border-radius:2px}
 .page h1{font:500 clamp(2.5rem,5.6vw,4.6rem)/1 var(--serif);letter-spacing:-.025em;margin:0 0 20px}
 .pageHeading p{font-size:1.12rem;line-height:1.7;color:var(--ink-soft);margin:0;max-width:640px}
 .page h2{font:500 1.7rem/1.15 var(--serif);letter-spacing:-.015em;margin:0 0 10px}

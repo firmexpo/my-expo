@@ -37,9 +37,7 @@ export default async function CompanyOverviewPage({
         </div>
 
         <div className={styles.heroContent}>
-          <p className={styles.eyebrow}>
-            <span /> {content.kicker}
-          </p>
+          <p className={styles.eyebrow}>{content.kicker}</p>
 
           <h1>
             {content.headline[0]}

@@ -116,6 +116,11 @@ const siteLinks = [
     icon: CarrierIcon,
   },
   {
+    href: "/logistics",
+    label: "Logistics services",
+    icon: CarrierIcon,
+  },
+  {
     href: "/shipping-quotes",
     label: "Shipping quotes",
     icon: QuoteIcon,

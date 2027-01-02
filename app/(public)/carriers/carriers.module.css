@@ -158,14 +158,6 @@
   text-transform: uppercase;
 }
 
-.eyebrow::before {
-  content: "";
-  width: 30px;
-  height: 2px;
-  flex: none;
-  background: var(--ember);
-}
-
 .hero h1 {
   font-size: clamp(2.65rem, 5.2vw, 4.75rem);
   line-height: 0.98;
@@ -399,14 +391,6 @@
   letter-spacing: 0.16em;
   line-height: 1;
   text-transform: uppercase;
-}
-
-.sectionKicker::before {
-  content: "";
-  width: 28px;
-  height: 2px;
-  flex: none;
-  background: var(--ember);
 }
 
 .h2 {
@@ -902,6 +886,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.cta .secondaryButton {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
+.cta .secondaryButton:hover {
+  border-color: var(--ember-soft);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ember-soft);
 }
 
 .ghostButton {

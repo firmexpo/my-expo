@@ -155,14 +155,6 @@
   text-transform: uppercase;
 }
 
-.eyebrow::before {
-  content: "";
-  width: 30px;
-  height: 2px;
-  flex: none;
-  background: var(--ember);
-}
-
 .hero h1 {
   font-size: clamp(2.65rem, 5.2vw, 4.75rem);
   line-height: 0.98;
@@ -400,14 +392,6 @@
   letter-spacing: 0.16em;
   line-height: 1;
   text-transform: uppercase;
-}
-
-.sectionKicker::before {
-  content: "";
-  width: 28px;
-  height: 2px;
-  flex: none;
-  background: var(--ember);
 }
 
 .h2 {

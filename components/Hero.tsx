@@ -1,11 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { logoPieces, platformLeaves, watermarkLetters } from "@/lib/heroData";
-import SideNav from "@/components/generated/SideNav";
 import Headline1 from "@/components/generated/Headline1";
 import Headline2 from "@/components/generated/Headline2";
 import Headline3 from "@/components/generated/Headline3";
@@ -16,17 +15,22 @@ import Headline6 from "@/components/generated/Headline6";
 /* Easings used by the prototype's transitions */
 const easeIn = [0.42, 0, 1, 1] as const;
 const easeOut = [0, 0, 0.58, 1] as const;
-const easeInOut = [0.42, 0, 0.58, 1] as const;
 const gentle = [0.4, 0, 0.2, 1] as const;
 
 /*
  * Prototype timeline (ms, cumulative). Each step is one "Change to" in the design:
  * 0 scattered logo  -> 1 assembled (500 ease-in) -> 2 shrinks to centre (500 ease-in)
  * -> 3 moves into navbar, nav links appear (500) -> 4 watermark slides in (800 linear)
- * -> 5 glow settles (1022 gentle) -> 6 side-nav dissolves in (383) -> 7 headline slides in (500)
- * -> 8 booth illustration flies in (800 ease-out) -> 9 slide loop (2000 ease-out, then 2800 hold / 1000 ease-in-out)
+ * -> 5 glow settles (1022 gentle) -> 7 headline slides in (500, step 6 is a timing beat)
+ * -> 8 booth illustration flies in (800 ease-out) -> 9 slide loop (1000 transition / 2800 hold)
  */
 const TIMES = [100, 600, 1100, 1600, 2400, 3422, 3805, 4305, 5105 + 800];
+const SLIDE_INTERVAL_MS = 1000 + 2800;
+const SLIDE_EXIT_MS = 260;
+const SLIDE_ENTER_MS = 560;
+const SLIDE_ART_OUT_MS = 220;
+const SLIDE_ART_IN_MS = 560;
+const SLIDE_ART_DELAY_MS = 160;
 const HEADLINES = [Headline1, Headline2, Headline3, Headline4, Headline5, Headline6];
 const SLIDES = [
   { src: "/svg/hero-1.svg", x: 300, y: 238, w: 1106, h: 701 },
@@ -49,7 +53,6 @@ export default function Hero() {
   const desktop = useMediaQuery(DESKTOP_QUERY, true);
   const [step, setStep] = useState(0);
   const [slide, setSlide] = useState(0);
-  const [first, setFirst] = useState(true); // first slide change uses the 2s transition
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
@@ -79,8 +82,7 @@ export default function Hero() {
     const go = (next: number, delay: number) => {
       t = window.setTimeout(() => {
         setSlide(next);
-        setFirst(next === 1);
-        go(next === 5 ? 1 : next + 1, next === 1 ? 2000 + 2800 : 1000 + 2800);
+        go(next === 5 ? 1 : next + 1, SLIDE_INTERVAL_MS);
       }, delay);
     };
     go(1, 0);
@@ -115,10 +117,26 @@ export default function Hero() {
   const dur = (ms: number) => (reduced ? 0 : ms / 1000);
   const pose = step >= 3 ? "s3" : step >= 2 ? "s2" : step >= 1 ? "s1" : "s0";
   const inSlides = step >= 9;
-  const slideDur = first ? 2 : 1;
-  const slideEase = first ? easeOut : easeInOut;
+  const activeSlide =
+    inSlides && Number.isFinite(slide)
+      ? Math.min(HEADLINES.length - 1, Math.max(0, Math.floor(slide)))
+      : 0;
+  const ActiveHeadline = HEADLINES[activeSlide];
   const BG = step >= 4 ? "p4" : "p7";
   const origin = step >= 4 ? [-120.5, -228] : [-1383, -1];
+  const artInTransition = {
+    opacity: {
+      duration: dur(SLIDE_ART_IN_MS),
+      delay: dur(SLIDE_ART_DELAY_MS),
+      ease: easeOut,
+    },
+    scale: {
+      duration: dur(SLIDE_ART_IN_MS),
+      delay: dur(SLIDE_ART_DELAY_MS),
+      ease: easeOut,
+    },
+  };
+  const artOutTransition = { duration: dur(SLIDE_ART_OUT_MS), ease: easeIn };
 
   return (
     <div ref={wrapRef} style={{ position: "relative", width: "100%", height: H, clipPath: "inset(0px 0px -3000px 0px)", visibility: dim ? "visible" : "hidden" }}>
@@ -169,20 +187,30 @@ export default function Hero() {
       </div>
       {/* left: headlines */}
       <div style={{ position: "absolute", top: 0, left: artLeft, width: 1520, height: 981, transformOrigin: "0 0", transform: `scale(${sc})` }}>
-          {HEADLINES.map((H, k) => {
-            const active = k === 0 ? (step >= 7 && !(inSlides && slide !== 0)) : inSlides && slide === k;
-            return (
-              <motion.div
-                key={k}
-                style={{ position: "absolute", left: 30, top: 238 }}
-                initial={{ opacity: 0, x: k === 0 ? -650 : 0 }}
-                animate={{ opacity: active ? 1 : 0, x: 0 }}
-                transition={{ duration: k === 0 && !inSlides ? dur(500) : dur(slideDur * 1000), ease: k === 0 && !inSlides ? easeOut : slideEase }}
-              >
-                <H />
-              </motion.div>
-            );
-          })}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeSlide}
+            style={{ position: "absolute", left: 30, top: 238 }}
+            initial={inSlides ? { opacity: 0, y: 22 } : false}
+            animate={{
+              opacity: !inSlides && step < 7 ? 0 : 1,
+              x: !inSlides && step < 7 ? -650 : 0,
+              y: 0,
+            }}
+            exit={{
+              opacity: 0,
+              y: -14,
+              transition: { duration: dur(SLIDE_EXIT_MS), ease: easeIn },
+            }}
+            transition={
+              inSlides
+                ? { duration: dur(SLIDE_ENTER_MS), ease: easeOut }
+                : { duration: dur(500), ease: easeOut }
+            }
+          >
+            <ActiveHeadline />
+          </motion.div>
+        </AnimatePresence>
       </div>
       {/* right: illustrations */}
       <div style={{ position: "absolute", top: 0, left: artLeft + 1520 * (sPage - sc), width: 1520, height: 981, transformOrigin: "0 0", transform: `scale(${sc})` }}>
@@ -193,9 +221,18 @@ export default function Hero() {
             role="img"
             aria-label={SLIDE_LABELS[0]}
             style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: step >= 9 ? (slide === 0 ? 1 : 0) : step >= 8 ? 1 : 0 }}
-            transition={{ duration: step >= 9 ? dur(slideDur * 1000) : dur(800), ease: step >= 9 ? slideEase : easeOut }}
+            initial={false}
+            animate={{
+              opacity: step >= 8 && (!inSlides || activeSlide === 0) ? 1 : 0,
+              scale: step >= 8 && (!inSlides || activeSlide === 0) ? 1 : 0.985,
+            }}
+            transition={
+              !inSlides
+                ? { duration: dur(800), ease: easeOut }
+                : activeSlide === 0
+                  ? artInTransition
+                  : artOutTransition
+            }
           >
             {platformLeaves.map((p, i) => {
               const fly = step >= 8;
@@ -220,33 +257,22 @@ export default function Hero() {
             })}
           </motion.svg>
 
-          {SLIDES.slice(1).map((s, k) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <motion.img
-              key={s.src}
-              src={s.src}
-              alt={SLIDE_LABELS[k + 1]}
-              draggable={false}
-              style={{ position: "absolute", left: s.x, top: s.y, width: s.w, height: s.h }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: inSlides && slide === k + 1 ? 1 : 0 }}
-              transition={{ duration: dur(slideDur * 1000), ease: slideEase }}
-            />
-          ))}
-
-      </div>
-      {/* side-nav sits on the right edge of the screen */}
-      <div style={{ position: "absolute", top: 0, left: W - 100 * sc, width: 100, height: 981, transformOrigin: "0 0", transform: `scale(${sc})` }}>
-      <motion.a
-        href="#who-we-are"
-        aria-label="Demo"
-        style={{ position: "absolute", left: 0, top: 0, width: 100, height: 981, display: "block", pointerEvents: step >= 6 && !inSlides ? "auto" : "none" }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: step >= 6 && !inSlides ? 1 : 0 }}
-        transition={{ duration: inSlides ? dur(2000) : dur(383), ease: inSlides ? easeOut : gentle }}
-      >
-        <SideNav />
-      </motion.a>
+          {SLIDES.slice(1).map((s, k) => {
+            const active = inSlides && activeSlide === k + 1;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <motion.img
+                key={s.src}
+                src={s.src}
+                alt={SLIDE_LABELS[k + 1]}
+                draggable={false}
+                style={{ position: "absolute", left: s.x, top: s.y, width: s.w, height: s.h }}
+                initial={false}
+                animate={{ opacity: active ? 1 : 0, scale: active ? 1 : 0.985 }}
+                transition={active ? artInTransition : artOutTransition}
+              />
+            );
+          })}
 
       </div>
       {/* logo pieces (centred while assembling, then docked to the left) */}

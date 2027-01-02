@@ -14,7 +14,6 @@
 .page p{margin:0}
 .page h1 span{font-style:italic;color:var(--ember-deep);background:var(--scribble) no-repeat 0 100%/100% .3em;padding-bottom:.12em}
 .sectionKicker{display:inline-flex;align-items:center;gap:12px;margin-bottom:14px;font:500 11.5px/1 var(--mono);letter-spacing:.18em;color:var(--ember-deep)}
-.sectionKicker::before{content:"";width:30px;height:2px;background:var(--ember);border-radius:2px}
 
 .topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:14px;background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
@@ -38,7 +37,6 @@
 .primaryButton,.invitationButton,.resetButton{display:inline-flex;align-items:center;gap:10px;padding:16px 26px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:700 14.5px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .2s,color .2s,transform .2s}
 .primaryButton:hover,.resetButton:hover{background:var(--ember);color:var(--night);transform:translateY(-2px)}
 .heroNote{display:flex;align-items:center;gap:14px;margin-top:40px;font:italic 400 1.1rem/1.4 var(--serif);color:var(--ink-soft)}
-.noteLine{width:44px;height:2px;background:var(--ember);flex:none}
 
 .heroVisual{position:relative;display:grid;grid-template-rows:auto 1fr auto;min-height:480px;padding:28px;border-radius:6px 44px 6px 44px;background:radial-gradient(ellipse at 50% 38%,rgba(255,180,84,.26),transparent 60%),var(--night);color:#efe5d2;box-shadow:0 44px 70px -34px rgba(18,26,35,.8);transform:rotate(1.2deg)}
 .visualTop,.visualBottom{display:flex;justify-content:space-between;gap:12px;font:500 10.5px/1.4 var(--mono);letter-spacing:.16em;color:#a39a87}
@@ -136,7 +134,6 @@
 .primaryButton,.resetButton{padding:16px 24px;border:0;border-right:2px solid #e5dfdf;border-bottom:2px solid #e5dfdf;border-radius:0;background:var(--ember);color:#fff;font-family:var(--sans);font-weight:600}
 .primaryButton:hover,.resetButton:hover{background:#d96407;color:#fff;transform:none}
 .heroNote{font-family:var(--sans);font-style:normal;color:var(--ink-soft)}
-.noteLine{background:var(--ember)}
 .heroVisual{border-radius:10px;background:var(--night);box-shadow:0 10px 5px rgba(236,116,10,.2);transform:none;color:#fff}
 .visualTop,.visualBottom{font-family:var(--mono);color:#c9d1da}
 .visualBottom{border-top:1px dashed rgba(255,255,255,.22)}

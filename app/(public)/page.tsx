@@ -9,7 +9,7 @@ import Footer, { FooterSize } from "@/components/generated/Footer";
 import MobileHero from "@/components/responsive/MobileHero";
 import { MobileWho, MobileDyt, MobileWhy, MobileExhibitors, MobileFooter } from "@/components/responsive/MobileSections";
 
-const GAP = 100;
+const GAP = 0;
 
 export default function Home() {
   return (

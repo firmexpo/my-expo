@@ -394,14 +394,6 @@
   text-transform: uppercase;
 }
 
-.eyebrow::before {
-  content: "";
-  width: 24px;
-  height: 2px;
-  flex: none;
-  background: var(--a-accent);
-}
-
 .pageTitle {
   max-width: 820px;
   margin: 0;

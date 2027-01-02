@@ -85,7 +85,6 @@ export default function GoLivePage() {
           </div>
 
           <p className={styles.eyebrow}>
-            <span className={styles.eyebrowLine} />
             LIVE FROM THE EXHIBITION FLOOR
           </p>
 
@@ -103,7 +102,6 @@ export default function GoLivePage() {
 
         <aside className={styles.sessionNote}>
           <span className={styles.noteNumber}>SESSION / 01</span>
-          <div className={styles.noteRule} />
           <p>Product demonstrations</p>
           <p>Technical questions</p>
           <p>Business enquiries</p>

@@ -120,7 +120,6 @@ export default function DemoDirectoryPage() {
           </a>
 
           <div className={styles.heroNote}>
-            <span className={styles.noteLine} />
             A new way to experience business exhibitions.
           </div>
         </div>

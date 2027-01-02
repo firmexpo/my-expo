@@ -93,11 +93,9 @@
   overflow: hidden;
   border-top: 4px solid #ec740a;
   background:
-    radial-gradient(
-      circle at 88% 10%,
+    radial-gradient(circle at 88% 10%,
       rgba(236, 116, 10, 0.42),
-      transparent 42%
-    ),
+      transparent 42%),
     linear-gradient(135deg, #17222e 0%, #223547 100%);
   color: #ffffff;
 }
@@ -155,12 +153,10 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   overflow: hidden;
-  padding: 5px;
   border: 1px solid #e4ded6;
-  border-radius: 2px;
   background: #f8f4ee;
 }
 

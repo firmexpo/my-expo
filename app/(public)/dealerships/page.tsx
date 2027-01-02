@@ -134,6 +134,7 @@ export default async function DealershipsPage() {
             <Link href="/launches">Launches</Link>
             <Link href="/events">Events</Link>
             <Link href="/carriers">Carriers</Link>
+            <Link href="/logistics">Logistics</Link>
             <Link
               href="/dealerships"
               className={styles.active}

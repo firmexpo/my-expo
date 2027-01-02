@@ -339,6 +339,7 @@ export default async function EventsPage() {
               Events
             </Link>
             <Link href="/carriers">Carriers</Link>
+            <Link href="/logistics">Logistics</Link>
             <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
           </nav>

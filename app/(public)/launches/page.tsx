@@ -260,6 +260,7 @@ export default async function LaunchesPage() {
             </Link>
             <Link href="/events">Events</Link>
             <Link href="/carriers">Carriers</Link>
+            <Link href="/logistics">Logistics</Link>
             <Link href="/dealerships">Dealerships</Link>
             <Link href="/about">About</Link>
           </nav>

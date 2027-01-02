@@ -258,6 +258,7 @@ export default async function DealerProfilePage({ params }: PageProps) {
             <Link href="/launches">Launches</Link>
             <Link href="/events">Events</Link>
             <Link href="/carriers">Carriers</Link>
+            <Link href="/logistics">Logistics</Link>
             <Link
               href="/dealerships"
               className={dealerStyles.active}

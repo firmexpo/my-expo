@@ -106,6 +106,7 @@ export default function AboutPage() {
             <Link href="/launches">Launches</Link>
             <Link href="/events">Events</Link>
             <Link href="/carriers">Carriers</Link>
+            <Link href="/logistics">Logistics</Link>
             <Link href="/dealerships">Dealerships</Link>
             {/* <Link href="/demo">Demo</Link> */}
             <Link href="/about" className={styles.active} aria-current="page">

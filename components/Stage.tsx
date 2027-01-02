@@ -37,7 +37,7 @@ export default function Stage({
       // proportional, symmetric side margins (4% of the screen, 16–80px)
       const w = el.clientWidth;
       const pad = Math.min(80, Math.max(16, w * 0.04));
-      let sc = Math.min(1, (w - 2 * pad) / 1520);
+      let sc = Math.min(1, (w - 3 * pad) / 1520);
       if (fitHeight) sc = Math.min(sc, Math.max(0.5, window.innerHeight / height));
       setScale(sc);
     };

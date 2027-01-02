@@ -5,8 +5,15 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { slideCopy, type SlideCopy } from "@/lib/slides";
 
+const easeIn = [0.42, 0, 1, 1] as const;
 const easeOut = [0, 0, 0.58, 1] as const;
-const easeInOut = [0.42, 0, 0.58, 1] as const;
+
+const SLIDE_INTERVAL_MS = 3800;
+const TEXT_EXIT_MS = 260;
+const TEXT_ENTER_MS = 540;
+const ART_OUT_MS = 240;
+const ART_IN_MS = 620;
+const ART_DELAY_MS = 140;
 
 function Rest({ s }: { s: SlideCopy }) {
   if (!s.regularWords?.length) return <>{s.rest}</>;
@@ -45,12 +52,27 @@ export default function MobileHero() {
 
   useEffect(() => {
     if (!ready || reduced) return;
-    const t = window.setInterval(() => setSlide((i) => (i + 1) % slideCopy.length), 3800);
+    const t = window.setInterval(() => setSlide((i) => (i + 1) % slideCopy.length), SLIDE_INTERVAL_MS);
     return () => clearInterval(t);
   }, [ready, reduced]);
 
   const s = slideCopy[slide];
-  const dur = reduced ? 0 : 1;
+  const artInTransition = {
+    opacity: {
+      duration: reduced ? 0 : ART_IN_MS / 1000,
+      delay: reduced ? 0 : ART_DELAY_MS / 1000,
+      ease: easeOut,
+    },
+    scale: {
+      duration: reduced ? 0 : ART_IN_MS / 1000,
+      delay: reduced ? 0 : ART_DELAY_MS / 1000,
+      ease: easeOut,
+    },
+  };
+  const artOutTransition = {
+    duration: reduced ? 0 : ART_OUT_MS / 1000,
+    ease: easeIn,
+  };
 
   return (
     <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-white" aria-roledescription="carousel" aria-label="FirmExpo highlights">
@@ -83,10 +105,20 @@ export default function MobileHero() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={slide}
-              initial={{ opacity: 0, x: ready ? 0 : -40, y: ready ? 12 : 0 }}
+              initial={{ opacity: 0, y: ready ? 18 : 0, x: ready ? 0 : -40 }}
               animate={{ opacity: ready ? 1 : 0, x: 0, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reduced ? 0 : slide === 0 && !ready ? 0.6 : 0.5, ease: easeInOut }}
+              exit={{
+                opacity: 0,
+                y: -12,
+                transition: {
+                  duration: reduced ? 0 : TEXT_EXIT_MS / 1000,
+                  ease: easeIn,
+                },
+              }}
+              transition={{
+                duration: reduced ? 0 : TEXT_ENTER_MS / 1000,
+                ease: easeOut,
+              }}
             >
               <p className="tracking-[0.08em] text-black">
                 <span className="block text-[color:var(--hero-lead-color)] text-[24px] font-normal leading-[1.55] sm:text-[32px] md:text-[34px] lg:text-[40px]">{s.lead}</span>
@@ -112,19 +144,22 @@ export default function MobileHero() {
         </div>
 
         <div className="relative mx-auto h-[34svh] min-h-[220px] w-full max-w-[560px] sm:h-[38svh] md:h-[56svh]">
-          {slideCopy.map((x, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <motion.img
-              key={x.src}
-              src={x.src}
-              alt={x.alt}
-              draggable={false}
-              className="absolute inset-0 h-full w-full object-contain"
-              initial={{ opacity: 0, scale: i === 0 ? 0.92 : 1 }}
-              animate={{ opacity: ready && slide === i ? 1 : 0, scale: 1 }}
-              transition={{ duration: dur * (i === 0 && slide === 0 ? 0.9 : 1), ease: easeInOut }}
-            />
-          ))}
+          {slideCopy.map((x, i) => {
+            const active = ready && slide === i;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <motion.img
+                key={x.src}
+                src={x.src}
+                alt={x.alt}
+                draggable={false}
+                className="absolute inset-0 h-full w-full object-contain"
+                initial={false}
+                animate={{ opacity: active ? 1 : 0, scale: active ? 1 : 0.97 }}
+                transition={active ? artInTransition : artOutTransition}
+              />
+            );
+          })}
         </div>
       </div>
     </section>
